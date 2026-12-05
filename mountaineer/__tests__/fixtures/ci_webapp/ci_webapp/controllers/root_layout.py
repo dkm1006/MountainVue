@@ -8,7 +8,7 @@ class RootLayoutRender(RenderBase):
 
 
 class RootLayoutController(LayoutControllerBase):
-    view_path = "/app/layout.tsx"
+    view_path = "/app/layout.vue"
 
     def __init__(self):
         super().__init__()

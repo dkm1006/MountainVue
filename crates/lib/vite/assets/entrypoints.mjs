@@ -1,6 +1,6 @@
 const ENTRY_PREFIX = "virtual:mountaineer-entry:";
 const RESOLVED_ENTRY_PREFIX = `\0${ENTRY_PREFIX}`;
-// Dev hydration cannot `import("@id/react")` directly: react is aliased to an
+// Dev hydration cannot `import("@id/vue")` directly: Vue is aliased to an
 // absolute file, so bare-id URL requests bypass the dep optimizer and answer
 // 504 Outdated Optimize Dep. Routing the imports through a virtual module lets
 // import-analysis rewrite them to the optimized deps with the current hash.
@@ -47,80 +47,73 @@ export function mountaineerEntrypoints(entrypoints, target) {
 export function developmentClientSource(views, styles, base) {
   return `
 import "${base}@vite/client";
-import RefreshRuntime from "${base}@react-refresh";
-RefreshRuntime.injectIntoGlobalHook(window);
-window.$RefreshReg$ = () => {};
-window.$RefreshSig$ = () => (type) => type;
-window.__vite_plugin_react_preamble_installed__ = true;
 await Promise.all(${JSON.stringify(styles)}.map((source) => import(source)));
-const { React, hydrateRoot } = await import("${base}@id/${DEV_RUNTIME_ID}");
-const components = await Promise.all(
+const { createSSRApp, h } = await import("${base}@id/${DEV_RUNTIME_ID}");
+const modules = await Promise.all(
   ${JSON.stringify(views)}.map((source) => import(source)),
 );
-let element = null;
-for (const module of components.reverse()) {
-  element = React.createElement(module.default, null, element);
-}
-const root = document.getElementById("root");
-if (!root) throw new Error("Mountaineer root element is missing");
-hydrateRoot(root, element);
+const components = modules.map((module) => module.default);
+${appSource()}
+${hydrateSource()}
 `;
 }
 
 function devRuntimeSource() {
   return `
-import * as ReactModule from "react";
-import * as ReactDOMClient from "react-dom/client";
-export const React = ReactModule.default ?? ReactModule;
-export const hydrateRoot =
-  ReactDOMClient.hydrateRoot ??
-  (ReactDOMClient.default ?? ReactDOMClient).hydrateRoot;
+export { createSSRApp, h } from "vue";
+`;
+}
+
+function staticViewsSource(views) {
+  const imports = views
+    .map(
+      (view, index) =>
+        `import Component${index} from ${JSON.stringify(view)};`,
+    )
+    .join("\n");
+  const components = views.map((_, index) => `Component${index}`).join(", ");
+  return `${imports}\nconst components = [${components}];`;
+}
+
+function appSource() {
+  return `
+const renderView = (index) => h(
+  components[index],
+  null,
+  index + 1 < components.length ? { default: () => renderView(index + 1) } : undefined,
+);
+const createApp = () => {
+  const app = createSSRApp({ render: () => renderView(0) });
+  // Surface component errors in production instead of returning partial HTML.
+  app.config.throwUnhandledErrorInProduction = true;
+  return app;
+};
+`;
+}
+
+function hydrateSource() {
+  return `
+const root = document.getElementById("root");
+if (!root) throw new Error("Mountaineer root element is missing");
+createApp().mount(root);
 `;
 }
 
 function clientSource(views) {
-  const imports = views
-    .map(
-      (view, index) =>
-        `import Component${index} from ${JSON.stringify(view)};`,
-    )
-    .join("\n");
-  const components = views.map((_, index) => `Component${index}`).join(", ");
   return `
-import React from "react";
-import { hydrateRoot } from "react-dom/client";
-${imports}
-const components = [${components}];
-let element = null;
-for (const Component of components.reverse()) {
-  element = React.createElement(Component, null, element);
-}
-const root = document.getElementById("root");
-if (!root) throw new Error("Mountaineer root element is missing");
-hydrateRoot(root, element);
+import { createSSRApp, h } from "vue";
+${staticViewsSource(views)}
+${appSource()}
+${hydrateSource()}
 `;
 }
 
 function ssrSource(views) {
-  const imports = views
-    .map(
-      (view, index) =>
-        `import Component${index} from ${JSON.stringify(view)};`,
-    )
-    .join("\n");
-  const components = views.map((_, index) => `Component${index}`).join(", ");
   return `
-import React from "react";
-import { renderToString } from "react-dom/server.edge";
-${imports}
-const components = [${components}];
-const Entrypoint = () => {
-  let element = null;
-  for (const Component of [...components].reverse()) {
-    element = React.createElement(Component, null, element);
-  }
-  return element;
-};
-export const Index = () => renderToString(React.createElement(Entrypoint));
+import { createSSRApp, h } from "vue";
+import { renderToString } from "vue/server-renderer";
+${staticViewsSource(views)}
+${appSource()}
+export const Index = () => renderToString(createApp());
 `;
 }

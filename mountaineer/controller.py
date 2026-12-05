@@ -44,7 +44,7 @@ class ControllerBase(ABC, Generic[RenderInput]):
 
     class MyController(ControllerBase):
         url = "/my-page"
-        view_path = "/app/my-page.tsx"
+        view_path = "/app/my-page.vue"
 
         async def render(self) -> MyControllerRender:
             return MyControllerRender(value=10)
@@ -91,7 +91,7 @@ class ControllerBase(ABC, Generic[RenderInput]):
     """
     If a server-side rendering operation takes longer than this threshold,
     we will automatically kill the V8 runtime and return an error to the client.
-    This helps avoid blocking other server render handlers if the React render
+    This helps avoid blocking other server render handlers if the Vue render
     logic hangs.
 
     """
@@ -113,7 +113,7 @@ class ControllerBase(ABC, Generic[RenderInput]):
         if we detect that an SSR render took longer than this threshold.
         :param hard_ssr_timeout: If the SSR render takes longer than this threshold, we will
         automatically kill the V8 runtime and return an error to the client. This is useful for
-        avoiding blocking the reset of the server process if the React render logic hangs.
+        avoiding blocking the rest of the server process if the Vue render logic hangs.
 
         """
         super().__init__()

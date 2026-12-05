@@ -181,7 +181,7 @@ class AppController:
 
     def _validate_view(self, view_root: ManagedViewPath):
         """
-        Validates the view directory setup, including checking React version compatibility.
+        Validates the view directory setup, including checking Vue version compatibility.
 
         :param view_root: The root directory containing the view files
         :raises ValueError: If any validation checks fail
@@ -195,28 +195,27 @@ class AppController:
 
         try:
             package_json = json_loads(package_json_path.read_text())
-            react_version = package_json.get("dependencies", {}).get("react", "")
-            if not react_version:
-                react_version = package_json.get("devDependencies", {}).get("react", "")
+            vue_version = package_json.get("dependencies", {}).get("vue", "")
+            if not vue_version:
+                vue_version = package_json.get("devDependencies", {}).get("vue", "")
 
-            if not react_version:
-                raise ValueError("React dependency not found in package.json")
+            if not vue_version:
+                raise ValueError("Vue dependency not found in package.json")
 
-            # Extract version number from semver string (e.g. "^19.0.0" -> "19.0.0")
-            version_match = re_match(r"[\^~]?(\d+)\.\d+\.\d+", react_version)
+            version_match = re_match(r"[\^~]?(\d+)\.\d+\.\d+", vue_version)
             if not version_match:
-                LOGGER.warning(f"Invalid React version format: {react_version}")
+                LOGGER.warning(f"Invalid Vue version format: {vue_version}")
                 return
 
             major_version = int(version_match.group(1))
-            if major_version < 19:
+            if major_version != 3:
                 LOGGER.warning(
-                    f"React version {react_version} is not supported. This application requires React 19.0 or higher."
+                    f"Vue version {vue_version} is not supported. This application requires Vue 3."
                 )
         except JSONDecodeError:
             LOGGER.warning(f"Invalid JSON in {package_json_path}")
         except Exception as e:
-            LOGGER.warning(f"Error checking React version: {str(e)}")
+            LOGGER.warning(f"Error checking Vue version: {str(e)}")
 
     def register(self, controller: ControllerBase | MountaineerPlugin):
         """
@@ -540,6 +539,7 @@ class AppController:
             external_client_imports=(
                 list(frontend.client_imports) if frontend.client_imports else None
             ),
+            client_stylesheets=frontend.client_stylesheets,
             sourcemap=frontend.server_sourcemap,
         )
 
@@ -556,6 +556,7 @@ class AppController:
         *,
         inline_client_script: str | None = None,
         external_client_imports: list[str] | None = None,
+        client_stylesheets: tuple[str, ...] = (),
         sourcemap: str | None = None,
     ) -> HTMLResponse:
         """
@@ -592,13 +593,17 @@ class AppController:
             else []
         )
         header_tags.extend(
+            f'<link rel="stylesheet" href="{escape(href, quote=True)}" />'
+            for href in client_stylesheets
+        )
+        header_tags.extend(
             f'<link rel="stylesheet" href="{escape(href, quote=True)}" '
             f'data-vite-dev-id="{escape(vite_id, quote=True)}" />'
             for href, vite_id in dev_stylesheets
         )
         header_str = "\n".join(header_tags)
 
-        # Client-side react scripts that will hydrate the server side contents on load
+        # Use the same controller data for SSR and Vue hydration.
         server_data_json = {
             render_key: context.model_dump(mode="json")
             for render_key, context in all_render.items()
@@ -701,11 +706,11 @@ class AppController:
                     f"View path ({full_view_path}) is not within the package root: {package_root}"
                 )
 
-            layout_file = current_path / "layout.tsx"
+            layout_file = current_path / "layout.vue"
             if layout_file.exists():
                 # Never create a self-referential layout
                 # This can happen with layout controllers that will also find their
-                # own layout.tsx file
+                # own layout.vue file
                 if layout_file.absolute() != full_view_path:
                     found_layouts.append(layout_file)
 

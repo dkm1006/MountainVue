@@ -3,22 +3,24 @@ import os
 import re
 import signal
 from html import unescape
+from importlib import import_module
+from json import loads
 from os import environ
 from pathlib import Path
 from random import uniform
 from shutil import copytree, ignore_patterns
-from subprocess import Popen
+from subprocess import STDOUT, Popen
 from time import sleep, time
 
 import httpx
 import pytest
 import toml
+from fastapi.testclient import TestClient
 
 from mountaineer.__tests__.fixtures import get_fixture_path
 from mountaineer.cli import handle_build
 from mountaineer.development.packages import find_packages_with_prefix
 from mountaineer.io import get_free_port
-from mountaineer.ssr import render_ssr
 
 
 @pytest.fixture
@@ -78,16 +80,40 @@ def test_handle_build_preserves_dynamic_import_graph_for_client_only_modules(
         asyncio.set_event_loop(None)
 
     static_dir = package_dir / "views" / ".mountaineer" / "static"
-    ssr_dir = package_dir / "views" / ".mountaineer" / "ssr"
 
     _assert_relative_js_imports_resolve(static_dir)
-    html = render_ssr(
-        (ssr_dir / "client_only_controller.js").read_text(),
-        {},
-        sourcemap=(ssr_dir / "client_only_controller.js.map").read_text(),
+    manifest = loads((static_dir / ".vite" / "manifest.json").read_text())
+    entry = next(
+        value
+        for value in manifest.values()
+        if value["file"] == "client_only_controller.js"
     )
-    assert "<h1>Client Only Test</h1>" in html
-    assert "Loading browser-only component" not in html
+    [browser_only_module] = entry["dynamicImports"]
+    assert browser_only_module.endswith("/BrowserOnlyClient.vue")
+    assert (static_dir / manifest[browser_only_module]["file"]).is_file()
+
+    with TestClient(import_module("client_only_fixture.app").controller.app) as client:
+        response = client.get("/client-only")
+        assert response.status_code == 200
+        assert "Client-only fallback" in response.text
+        assert "Loading browser-only component" not in response.text
+        assert "browser-only-client" not in response.text
+
+        heading = re.search(
+            r'<h1 class="scoped-heading" (data-v-[\w-]+)>Client Only Test</h1>',
+            response.text,
+        )
+        assert heading is not None
+        scope_id = heading.group(1)
+
+        stylesheet_urls = re.findall(
+            r'<link rel="stylesheet" href="([^"]+)"', response.text
+        )
+        stylesheets = [client.get(unescape(url)) for url in stylesheet_urls]
+        assert stylesheets and all(sheet.status_code == 200 for sheet in stylesheets)
+        assert any(
+            f".scoped-heading[{scope_id}]" in sheet.text for sheet in stylesheets
+        )
 
 
 async def check_server_ready(port: int, timeout: int = 20):
@@ -113,6 +139,9 @@ async def check_development_frontend(port: int):
     async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
         response = await client.get("/", headers={"Host": public_host})
         assert response.status_code == 200
+        assert "Layout State:" in response.text
+        assert '<p class="text-green-500">Home page</p>' in response.text
+        assert "Demonstrate an imported component!" in response.text
 
         asset_paths = [
             unescape(path)
@@ -183,16 +212,29 @@ async def test_runserver_with_user_modifications(tmp_ci_webapp: Path):
     stdout_path = tmp_ci_webapp.parent / "runserver.stdout"
     with stdout_path.open("w") as stdout:
         server_process = Popen(
-            ["uv", "run", "runserver", "--host", "0.0.0.0", "--port", str(port)],
+            [
+                "uv",
+                "run",
+                "--no-sync",
+                "runserver",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                str(port),
+            ],
             cwd=tmp_ci_webapp,
             env=uv_env,
             stdout=stdout,
+            stderr=STDOUT,
         )
     test_file_path = tmp_ci_webapp / "ci_webapp" / "controllers" / "home.py"
 
     try:
         is_ready, status_code = await check_server_ready(port)
-        assert is_ready, f"Server did not become ready (last status: {status_code})"
+        assert is_ready, (
+            f"Server did not become ready (last status: {status_code}):\n"
+            f"{stdout_path.read_text()}"
+        )
         await check_development_frontend(port)
 
         original_source = test_file_path.read_text()
@@ -261,7 +303,8 @@ async def test_runserver_with_user_modifications(tmp_ci_webapp: Path):
         print("Server is bound to expected port")  # noqa: T201
     finally:
         # Terminate the processes after test
-        os.kill(server_process.pid, signal.SIGKILL)
+        if server_process.poll() is None:
+            os.kill(server_process.pid, signal.SIGKILL)
         server_process.wait()
 
 
@@ -279,6 +322,7 @@ def _create_client_only_fixture(tmp_path: Path) -> Path:
 from pathlib import Path
 
 from mountaineer import AppController, ControllerBase, Metadata, RenderBase
+from mountaineer.config import ConfigBase
 
 
 class ClientOnlyRender(RenderBase):
@@ -287,13 +331,16 @@ class ClientOnlyRender(RenderBase):
 
 class ClientOnlyController(ControllerBase):
     url = "/client-only"
-    view_path = "/app/client_only/page.tsx"
+    view_path = "/app/client_only/page.vue"
 
     def render(self) -> ClientOnlyRender:
         return ClientOnlyRender(metadata=Metadata(title="Client Only"))
 
 
-controller = AppController(view_root=Path(__file__).parent / "views")
+controller = AppController(
+    view_root=Path(__file__).parent / "views",
+    config=ConfigBase(ENVIRONMENT="production"),
+)
 controller.register(ClientOnlyController())
 """.strip()
         + "\n"
@@ -309,68 +356,63 @@ controller.register(ClientOnlyController())
         (fixture_views_dir / "tsconfig.json").read_text()
     )
 
-    (app_dir / "page.tsx").write_text(
+    (app_dir / "page.vue").write_text(
         """
-import React from "react";
-import ClientOnlyWrapper from "./ClientOnlyWrapper";
+<script setup lang="ts">
+import ClientOnlyWrapper from "./ClientOnlyWrapper.vue";
 import { sharedClientValue } from "./sharedClientValue";
+</script>
 
-const ClientOnlyPage = () => {
-  return (
-    <div>
-      <h1>Client Only Test</h1>
-      <span>{sharedClientValue}</span>
-      <ClientOnlyWrapper />
-    </div>
-  );
-};
+<template>
+  <div>
+    <h1 class="scoped-heading">Client Only Test</h1>
+    <span>{{ sharedClientValue }}</span>
+    <ClientOnlyWrapper>
+      <p>Client-only fallback</p>
+    </ClientOnlyWrapper>
+  </div>
+</template>
 
-export default ClientOnlyPage;
+<style scoped>
+.scoped-heading { color: #123abc; }
+</style>
 """.strip()
         + "\n"
     )
 
-    (app_dir / "ClientOnlyWrapper.tsx").write_text(
+    (app_dir / "ClientOnlyWrapper.vue").write_text(
         """
+<script setup lang="ts">
 "use client";
 
-import React, { type ComponentType, useEffect, useState } from "react";
+import { onMounted, shallowRef, type Component } from "vue";
 
-const ClientOnlyWrapper = () => {
-  const [ClientOnlyComponent, setClientOnlyComponent] =
-    useState<ComponentType | null>(null);
+const clientOnlyComponent = shallowRef<Component>();
+onMounted(async () => {
+  clientOnlyComponent.value = (await import("./BrowserOnlyClient.vue")).default;
+});
+</script>
 
-  useEffect(() => {
-    import("./BrowserOnlyClient").then((module) => {
-      setClientOnlyComponent(() => module.default);
-    });
-  }, []);
-
-  if (!ClientOnlyComponent) {
-    return <div>Loading browser-only component...</div>;
-  }
-
-  return <ClientOnlyComponent />;
-};
-
-export default ClientOnlyWrapper;
+<template>
+  <component :is="clientOnlyComponent" v-if="clientOnlyComponent" />
+  <div v-else>Loading browser-only component...</div>
+</template>
 """.strip()
         + "\n"
     )
 
-    (app_dir / "BrowserOnlyClient.tsx").write_text(
+    (app_dir / "BrowserOnlyClient.vue").write_text(
         """
-import React from "react";
+<script setup lang="ts">
 import { browserOnlyValue } from "./browserOnlyDom";
 import { sharedClientValue } from "./sharedClientValue";
 
 queueMicrotask(() => undefined);
+</script>
 
-const BrowserOnlyClient = () => {
-  return <div>{browserOnlyValue}:{sharedClientValue}</div>;
-};
-
-export default BrowserOnlyClient;
+<template>
+  <div>{{ browserOnlyValue }}:{{ sharedClientValue }}</div>
+</template>
 """.strip()
         + "\n"
     )
@@ -403,7 +445,7 @@ def _assert_relative_js_imports_resolve(static_dir: Path) -> None:
 
     missing_references: list[str] = []
 
-    for bundle_path in sorted(static_dir.glob("*.js")):
+    for bundle_path in sorted(static_dir.rglob("*.js")):
         if bundle_path.name.endswith(".map.js"):
             continue
 

@@ -117,7 +117,7 @@ fn classify(events: &[DebouncedEvent]) -> Option<ChangeKind> {
         }
         match path.extension().and_then(|extension| extension.to_str()) {
             Some("py") => return Some(ChangeKind::Python),
-            Some("js" | "jsx" | "ts" | "tsx" | "mjs" | "cjs" | "json") => {
+            Some("vue" | "js" | "jsx" | "ts" | "tsx" | "mjs" | "cjs" | "json") => {
                 change = Some(ChangeKind::Frontend)
             }
             Some("css" | "scss" | "sass") if change.is_none() => change = Some(ChangeKind::Style),
@@ -165,7 +165,7 @@ mod tests {
     #[test]
     fn classifies_relevant_changes_and_ignores_dependencies() {
         assert_eq!(
-            classify(&[event("example/views/home/page.tsx")]),
+            classify(&[event("example/views/home/page.vue")]),
             Some(ChangeKind::Frontend)
         );
         assert_eq!(

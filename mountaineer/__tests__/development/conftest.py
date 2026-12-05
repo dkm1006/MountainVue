@@ -77,7 +77,7 @@ def isolated_package_dir(
 def app_package(isolated_package_dir: tuple[Path, str]) -> AppPackageType:
     """
     A simple AppController, with a single component controller. Sets up a complete
-    React environment with necessary dependencies.
+    Vue environment with necessary dependencies.
 
     """
     package_path, package_name = isolated_package_dir
@@ -85,7 +85,7 @@ def app_package(isolated_package_dir: tuple[Path, str]) -> AppPackageType:
     # Package init
     (package_path / "__init__.py").touch()
 
-    # Views directory with TypeScript React component
+    # Views directory with Vue component
     views_dir = package_path / "views"
 
     # Set up package.json and install dependencies
@@ -99,14 +99,16 @@ def app_package(isolated_package_dir: tuple[Path, str]) -> AppPackageType:
     )
 
     (views_dir / "test_controller").mkdir()
-    (views_dir / "test_controller" / "page.tsx").write_text("")
+    (views_dir / "test_controller" / "page.vue").write_text(
+        "<template><main>Test controller</main></template>\n"
+    )
 
     return package_name, package_path, controller_file
 
 
 def create_package_json(views_path: Path) -> None:
     """
-    Create a package.json file with necessary React dependencies.
+    Create a package.json file with necessary Vue dependencies.
 
     """
     package_json = {
@@ -115,11 +117,9 @@ def create_package_json(views_path: Path) -> None:
         "description": "Test package for mountaineer",
         "main": "index.js",
         "scripts": {"test": 'echo "Error: no test specified" && exit 1'},
-        "dependencies": {"react": "^18.2.0", "react-dom": "^18.2.0"},
+        "dependencies": {"vue": "3.5.46"},
         "devDependencies": {
-            "@types/react": "^18.2.0",
-            "@types/react-dom": "^18.2.0",
-            "typescript": "^5.0.0",
+            "typescript": "~5.9.3",
         },
     }
 

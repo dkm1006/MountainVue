@@ -241,7 +241,7 @@ class ScriptAttribute(HashableAttribute, BaseModel):
 class Metadata(BaseModel):
     """
     Metadata lets the client specify the different metadata definitions that should
-    appear on the current page. These are outside the scope of React management so are
+     appear on the current page. These are outside the Vue application root so are
     only handled once on the initial page render. But because they still receive the initial
     render request, you can add any dynamic logic that you want to customize the behavior
     of the page metadata. This includes templating the page title depending on a remote value,

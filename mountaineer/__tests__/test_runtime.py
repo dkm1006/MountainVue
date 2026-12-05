@@ -17,7 +17,7 @@ from mountaineer.runtime import RuntimePayload, ServerConfig, set_runtime_payloa
 
 class RuntimeController(ControllerBase):
     url = "/"
-    view_path = "home/page.tsx"
+    view_path = "home/page.vue"
 
     def render(self) -> None:
         return None
@@ -40,9 +40,9 @@ def runtime_payload(
 
 def test_production_frontend_is_resolved_from_route_definition(tmp_path: Path):
     view_root = tmp_path / "views"
-    page = view_root / "home" / "page.tsx"
+    page = view_root / "home" / "page.vue"
     page.parent.mkdir(parents=True)
-    page.write_text("export default function Home() {}")
+    page.write_text("<template><main>Home</main></template>")
     (view_root / ".mountaineer" / "ssr").mkdir(parents=True)
     (view_root / ".mountaineer" / "static").mkdir()
     (view_root / ".mountaineer" / "ssr" / "runtime_controller.js").write_text(
@@ -74,9 +74,9 @@ def test_production_frontend_is_resolved_from_route_definition(tmp_path: Path):
 
 def test_vite_client_is_generated_without_route_files(tmp_path: Path):
     view_root = tmp_path / "views"
-    page = view_root / "home" / "page.tsx"
+    page = view_root / "home" / "page.vue"
     page.parent.mkdir(parents=True)
-    page.write_text("export default function Home() { return <div /> }")
+    page.write_text("<template><main>Home</main></template>")
     styles = view_root / "main.css"
     styles.write_text("body { color: hotpink; }")
 

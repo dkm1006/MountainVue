@@ -189,10 +189,10 @@ def render_ssr(
     sourcemap: str | None = None,
 ) -> str:
     """
-    Render the React component in the provided SSR javascript bundle. This file will
+    Render the Vue component in the provided SSR javascript bundle. This file will
     be directly executed within the V8 runtime.
 
-    To speed up requests for the same exact content (ie. same react and same data)
+    To speed up requests for the same exact content (same bundle and data)
     we cache the result of the render_ssr_rust call by default for a limited amount of
     previous calls. We limit the overall size of this cache to 5MB.
 

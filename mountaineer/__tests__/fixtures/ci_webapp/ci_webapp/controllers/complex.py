@@ -14,7 +14,7 @@ class ComplexRender(RenderBase):
 class ComplexController(ControllerBase):
     """
     We set up our Complex controller and view to simulate what a long running
-    React render looks on the client side. Because of our naive prime-number loop,
+    Vue render looks on the client side. Because of our naive prime-number loop,
     each "delay_loop" is expected to saturate the process with work for about 2s.
 
     Adusting the `delay_loops` parameter on the view will allow you to set
@@ -24,7 +24,7 @@ class ComplexController(ControllerBase):
     """
 
     url = "/complex/{detail_id}/"
-    view_path = "/app/complex/page.tsx"
+    view_path = "/app/complex/page.vue"
 
     def __init__(self):
         super().__init__(

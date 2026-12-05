@@ -23,9 +23,8 @@ const FRONTEND_TOOLCHAIN_PACKAGE_JSON: &str = r#"{
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vitejs/plugin-react": "6.0.4",
-    "react": "19.2.5",
-    "react-dom": "19.2.5",
+    "@vitejs/plugin-vue": "6.0.11",
+    "vue": "3.5.46",
     "vite": "8.1.5"
   }
 }
@@ -624,12 +623,9 @@ fn frontend_toolchain_complete(path: &Path) -> bool {
             .join("vite.js"),
         path.join("node_modules")
             .join("@vitejs")
-            .join("plugin-react")
+            .join("plugin-vue")
             .join("package.json"),
-        path.join("node_modules").join("react").join("package.json"),
-        path.join("node_modules")
-            .join("react-dom")
-            .join("package.json"),
+        path.join("node_modules").join("vue").join("package.json"),
     ]
     .iter()
     .all(|path| path.is_file())
@@ -830,7 +826,7 @@ mod tests {
     fn entrypoint_names_cannot_escape_the_output_directory() {
         let error = prepare_entrypoint(Entrypoint {
             name: "../outside".to_string(),
-            views: vec![PathBuf::from("page.tsx")],
+            views: vec![PathBuf::from("page.vue")],
         })
         .unwrap_err();
 

@@ -684,17 +684,25 @@ def test_layout_sideeffect_resolves_child_page_path_params(
 
     """
     (tmp_path / "app" / "thing" / "detail").mkdir(parents=True)
-    (tmp_path / "app" / "layout.tsx").write_text("")
+    root_layout = tmp_path / "app" / "layout.vue"
+    root_layout.write_text("<template><slot /></template>")
+    layouts = [root_layout.resolve()]
     if nested_layout:
-        (tmp_path / "app" / "thing" / "layout.tsx").write_text("")
-    (tmp_path / "app" / "thing" / "detail" / "page.tsx").write_text("")
+        nested_layout_path = tmp_path / "app" / "thing" / "layout.vue"
+        nested_layout_path.write_text("<template><slot /></template>")
+        layouts.append(nested_layout_path.resolve())
+    else:
+        # A legacy layout is intentionally ignored by discovery.
+        (tmp_path / "app" / "thing" / "layout.tsx").touch()
+    page_path = tmp_path / "app" / "thing" / "detail" / "page.vue"
+    page_path.write_text("<template><main>Detail</main></template>")
 
     class LayoutRender(RenderBase):
         thing_id: str
         tab: str | None
 
     class Layout(LayoutControllerBase):
-        view_path = "/app/layout.tsx"
+        view_path = "/app/layout.vue"
 
         async def render(self, thing_id: str, tab: str | None = None) -> LayoutRender:
             return LayoutRender(thing_id=thing_id, tab=tab)
@@ -708,7 +716,7 @@ def test_layout_sideeffect_resolves_child_page_path_params(
 
     class Page(ControllerBase):
         url = "/things/{thing_id}/detail"
-        view_path = "/app/thing/detail/page.tsx"
+        view_path = "/app/thing/detail/page.vue"
 
         async def render(self, thing_id: str) -> PageRender:
             return PageRender(thing_id=thing_id)
@@ -716,6 +724,12 @@ def test_layout_sideeffect_resolves_child_page_path_params(
     app = AppController(view_root=tmp_path)
     app.register(Layout())
     app.register(Page())
+    [page_definition] = app.graph.get_definitions_for_cls(Page)
+    [view_paths] = page_definition.get_hierarchy_view_paths()
+    assert [Path(path).resolve() for path in view_paths] == [
+        *layouts,
+        page_path.resolve(),
+    ]
 
     with TestClient(app.app) as client:
         response = client.post(

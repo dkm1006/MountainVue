@@ -23,7 +23,8 @@ This project was generated with Mountaineer and Iceaxe. Use these conventions un
 
 ## Frontend
 
-- React pages consume server data and actions through `useServer()`.
+- Write pages as Vue 3 single-file components. Keep the reactive object returned by `useServer()` intact and read its fields directly in templates or computed values.
+- Render layout content through the default slot (`<slot />`).
 - Prefer generated link helpers over hardcoded URLs when linking to other controllers.
 - Keep frontend code aligned with the controller that owns the page. The page only has direct access to data and actions exposed by that controller.
 

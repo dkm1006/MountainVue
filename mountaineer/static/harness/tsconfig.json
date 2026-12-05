@@ -13,7 +13,6 @@
       "moduleResolution": "bundler",
       "resolveJsonModule": true,
       "isolatedModules": true,
-      "jsx": "react-jsx",
       "incremental": true,
       "paths": {
         "@/*": ["../*"]

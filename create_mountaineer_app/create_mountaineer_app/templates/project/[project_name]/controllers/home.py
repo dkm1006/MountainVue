@@ -20,7 +20,7 @@ class HomeRender(RenderBase):
 
 class HomeController(ControllerBase):
     url = "/"
-    view_path = "/app/home/page.tsx"
+    view_path = "/app/home/page.vue"
 
     async def render(
         self,

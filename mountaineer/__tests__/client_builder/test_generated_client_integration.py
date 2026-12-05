@@ -42,7 +42,7 @@ class DetailRender(RenderBase):
 
 class HomeController(ControllerBase):
     url = "/"
-    view_path = "/app/home/page.tsx"
+    view_path = "/app/home/page.vue"
 
     def __init__(self):
         super().__init__()
@@ -72,7 +72,7 @@ class HomeController(ControllerBase):
 
 class DetailController(ControllerBase):
     url = "/detail/{item_id}/"
-    view_path = "/app/detail/page.tsx"
+    view_path = "/app/detail/page.vue"
 
     def render(self, item_id: str) -> DetailRender:
         return DetailRender(
@@ -103,6 +103,7 @@ def test_generated_use_server_roundtrip(tmp_path: Path):
         cwd=view_root,
         env=dict(os.environ, CI="1"),
     )
+    _run_command(["npm", "run", "typecheck"], cwd=view_root, env=dict(os.environ))
 
     initial_server_data = {
         home_controller.__class__.__name__: home_controller.render().model_dump(

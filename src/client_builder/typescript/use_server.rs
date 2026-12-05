@@ -20,7 +20,7 @@ pub(super) fn local_use_server(view: &View, global_root: &Path) -> Result<Vec<St
         .collect::<Vec<_>>();
 
     let mut imports = vec![
-        "import React, { useCallback, useMemo, useState } from 'react';".into(),
+        "import { shallowReactive } from 'vue';".into(),
         format!("import {{ applySideEffect }} from '{api}';"),
         format!("import LinkGenerator from '{links}';"),
         format!(
@@ -37,20 +37,18 @@ pub(super) fn local_use_server(view: &View, global_root: &Path) -> Result<Vec<St
 
     let mut wrappers = Vec::new();
     let mut response = vec![
-        "    ...serverState".into(),
+        format!("    ...SERVER_DATA.{}", view.server_key),
         "    linkGenerator: LinkGenerator".into(),
     ];
-    let mut dependencies = vec!["serverState".to_string()];
     for action in &view.actions {
         match action.action_type {
             ActionType::SideEffect => {
                 let wrapper = format!("{}WithSideEffect", action.name);
                 wrappers.push(format!(
-                    "  const {wrapper} = useMemo(\n    () => applySideEffect({}, setControllerState),\n    [setControllerState],\n  );",
+                    "  const {wrapper} = applySideEffect({}, setControllerState);",
                     action.name
                 ));
                 response.push(format!("    {}: {wrapper}", action.name));
-                dependencies.push(wrapper);
             }
             ActionType::Passthrough | ActionType::Render => {
                 response.push(format!("    {}: {}", action.name, action.name));
@@ -70,11 +68,9 @@ pub(super) fn local_use_server(view: &View, global_root: &Path) -> Result<Vec<St
         ),
         format!("export type {optional} = Partial<{render}>;"),
         format!(
-            "export const useServer = (): ServerState => {{\n  const [serverState, setServerState] = useState(SERVER_DATA.{} as {render});\n\n  const setControllerState = useCallback((payload: {optional}) => {{\n    setServerState((state) => ({{\n      ...state,\n      ...payload,\n    }}));\n  }}, []);\n\n{}\n\n  return useMemo((): ServerState => ({{\n{}\n  }}), [{}]);\n}};",
-            view.server_key,
+            "export const useServer = (): ServerState => {{\n  const setControllerState = (payload: {optional}) => {{\n    Object.assign(serverState, payload);\n  }};\n\n{}\n\n  const serverState = shallowReactive<ServerState>({{\n{}\n  }});\n  return serverState;\n}};",
             wrappers.join("\n\n"),
-            response.join(",\n"),
-            dependencies.join(", ")
+            response.join(",\n")
         ),
     ])
 }

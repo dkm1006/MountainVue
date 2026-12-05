@@ -468,7 +468,7 @@ async def test_parse_validation_exception():
 def test_invalidate_view_clears_frontend_entry(tmp_path: Path):
     """
     Test that invalidate_view properly clears caches when files change in development.
-    This is the core logic that should trigger when JS/TS files change.
+    This is the core logic that should trigger when Vue files change.
     """
 
     # Create a minimal view structure
@@ -476,9 +476,9 @@ def test_invalidate_view_clears_frontend_entry(tmp_path: Path):
     view_dir.mkdir()
 
     # Create a test page file
-    test_page = view_dir / "test" / "page.tsx"
+    test_page = view_dir / "test" / "page.vue"
     test_page.parent.mkdir(parents=True)
-    test_page.write_text("export default function Page() { return <div>Test</div>; }")
+    test_page.write_text("<template><main>Test</main></template>")
 
     # Create node_modules for cache config
     node_modules = view_dir / "node_modules"
@@ -489,7 +489,7 @@ def test_invalidate_view_clears_frontend_entry(tmp_path: Path):
 
     class TestController(ControllerBase):
         url = "/test"
-        view_path = "test/page.tsx"
+        view_path = "test/page.vue"
 
         def render(self) -> None:
             return None
@@ -522,36 +522,32 @@ def test_invalidate_view_clears_all_frontend_entries(tmp_path: Path):
     node_modules.mkdir()
 
     # Create multiple files
-    test_page1 = view_dir / "test1" / "page.tsx"
+    test_page1 = view_dir / "test1" / "page.vue"
     test_page1.parent.mkdir(parents=True)
-    test_page1.write_text(
-        "export default function Page1() { return <div>Test1</div>; }"
-    )
+    test_page1.write_text("<template><main>Test1</main></template>")
 
-    test_page2 = view_dir / "test2" / "page.tsx"
+    test_page2 = view_dir / "test2" / "page.vue"
     test_page2.parent.mkdir(parents=True)
-    test_page2.write_text(
-        "export default function Page2() { return <div>Test2</div>; }"
-    )
+    test_page2.write_text("<template><main>Test2</main></template>")
 
     # Create an unrelated component that could be imported by any page
-    component_file = view_dir / "components" / "shared.tsx"
+    component_file = view_dir / "components" / "shared.vue"
     component_file.parent.mkdir(parents=True)
-    component_file.write_text("export const SharedComponent = () => <div>Shared</div>;")
+    component_file.write_text("<template><div>Shared</div></template>")
 
     # Create app and controllers
     app = AppController(view_root=view_dir)
 
     class TestController1(ControllerBase):
         url = "/test1"
-        view_path = "test1/page.tsx"
+        view_path = "test1/page.vue"
 
         def render(self) -> None:
             return None
 
     class TestController2(ControllerBase):
         url = "/test2"
-        view_path = "test2/page.tsx"
+        view_path = "test2/page.vue"
 
         def render(self) -> None:
             return None
@@ -589,23 +585,21 @@ def test_invalidate_view_ignores_files_outside_view_root(tmp_path: Path):
     node_modules.mkdir()
 
     # Create test page
-    test_page = view_dir / "test" / "page.tsx"
+    test_page = view_dir / "test" / "page.vue"
     test_page.parent.mkdir(parents=True)
-    test_page.write_text("export default function Page() { return <div>Test</div>; }")
+    test_page.write_text("<template><main>Test</main></template>")
 
     # Create file outside view root
-    outside_file = tmp_path / "outside" / "file.tsx"
+    outside_file = tmp_path / "outside" / "file.vue"
     outside_file.parent.mkdir(parents=True)
-    outside_file.write_text(
-        "export default function Outside() { return <div>Outside</div>; }"
-    )
+    outside_file.write_text("<template><main>Outside</main></template>")
 
     # Create app and controller
     app = AppController(view_root=view_dir)
 
     class TestController(ControllerBase):
         url = "/test"
-        view_path = "test/page.tsx"
+        view_path = "test/page.vue"
 
         def render(self) -> None:
             return None

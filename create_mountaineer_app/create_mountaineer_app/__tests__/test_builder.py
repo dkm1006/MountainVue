@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 from itertools import product
@@ -241,7 +242,14 @@ def test_valid_permutations(
         response = get(f"http://localhost:{webhost_port}")
         if create_stub_files:
             assert response.ok
+            assert "3 tasks" in response.text
             assert "Explore the generated Mountaineer app" in response.text
+            detail_links = re.findall(r'href="(/detail/\d+/)"', response.text)
+            assert len(detail_links) == 3
+
+            detail_response = get(f"http://localhost:{webhost_port}{detail_links[0]}")
+            assert detail_response.ok
+            assert "Current description" in detail_response.text
         else:
             assert response.status_code == 404
 

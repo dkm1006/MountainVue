@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from hashlib import md5
+from json import loads
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 from urllib.parse import urlencode
@@ -20,6 +21,7 @@ class FrontendEntry:
     client_script: str | None = None
     client_imports: tuple[str, ...] = ()
     server_sourcemap: str | None = None
+    client_stylesheets: tuple[str, ...] = ()
 
 
 class BuildMetadata(BaseModel):
@@ -124,7 +126,36 @@ def _production_entry(
             source_map_path.read_text() if source_map_path.is_file() else None
         ),
         client_imports=(f"{definition.static_url}/{client_name}?v={client_hash}",),
+        client_stylesheets=tuple(
+            f"{definition.static_url}/{stylesheet}"
+            for stylesheet in _entry_stylesheets(client_path.parent, client_name)
+        ),
     )
+
+
+def _entry_stylesheets(static_dir: Path, client_name: str) -> list[str]:
+    manifest_path = static_dir / ".vite" / "manifest.json"
+    if not manifest_path.is_file():
+        return []
+
+    manifest = loads(manifest_path.read_text(encoding="utf-8"))
+    visited: set[str] = set()
+    stylesheets: dict[str, None] = {}
+
+    def collect(entry_key: str) -> None:
+        if entry_key in visited:
+            return
+        visited.add(entry_key)
+        entry = manifest[entry_key]
+        for imported in entry.get("imports", []):
+            collect(imported)
+        stylesheets.update(dict.fromkeys(entry.get("css", [])))
+
+    for key, entry in manifest.items():
+        if entry.get("isEntry") and entry["file"] == client_name:
+            collect(key)
+            break
+    return list(stylesheets)
 
 
 def vite_client_url(

@@ -19,9 +19,9 @@ def test_newtype_generates_same_client_as_underlying_types(tmp_path: Path):
     Count = NewType("Count", int)
 
     def build_client(view_root: Path, id_type, count_type):
-        page = view_root / "app" / "project" / "page.tsx"
+        page = view_root / "app" / "project" / "page.vue"
         page.parent.mkdir(parents=True)
-        page.write_text("export default function Project() { return null; }")
+        page.write_text("<template><main>Project</main></template>")
         project = create_model(
             "Project",
             project_id=(id_type, ...),
@@ -36,7 +36,7 @@ def test_newtype_generates_same_client_as_underlying_types(tmp_path: Path):
 
         class ProjectController(ControllerBase):
             url = "/projects/{project_id}/"
-            view_path = "/app/project/page.tsx"
+            view_path = "/app/project/page.vue"
 
             def render(self, project_id, limit=1):
                 raise NotImplementedError
@@ -74,27 +74,27 @@ def test_newtype_generates_same_client_as_underlying_types(tmp_path: Path):
 def test_build_creates_mountaineer_indexes(tmp_path: Path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     view_root = Path("views")
-    page = view_root / "app" / "home" / "page.tsx"
+    page = view_root / "app" / "home" / "page.vue"
     page.parent.mkdir(parents=True)
-    page.write_text("export default function Home() { return null; }")
+    page.write_text("<template><main>Home</main></template>")
     plugin_view_root = tmp_path / "plugin_views"
-    plugin_page = plugin_view_root / "app" / "plugin" / "page.tsx"
+    plugin_page = plugin_view_root / "app" / "plugin" / "page.vue"
     plugin_page.parent.mkdir(parents=True)
-    plugin_page.write_text("export default function Plugin() { return null; }")
+    plugin_page.write_text("<template><main>Plugin</main></template>")
 
     class HomeRender(RenderBase):
         message: str
 
     class HomeController(ControllerBase):
         url = "/"
-        view_path = "/app/home/page.tsx"
+        view_path = "/app/home/page.vue"
 
         def render(self) -> HomeRender:
             return HomeRender(message="hello")
 
     class PluginController(ControllerBase):
         url = "/plugin"
-        view_path = "/app/plugin/page.tsx"
+        view_path = "/app/plugin/page.vue"
 
         def render(self) -> HomeRender:
             return HomeRender(message="plugin")
@@ -139,14 +139,14 @@ def test_build_all_cleanup_preserves_plugin_assets(tmp_path: Path):
 
     class HostController(ControllerBase):
         url = "/"
-        view_path = "/host/page.tsx"
+        view_path = "/host/page.vue"
 
         def render(self) -> None:
             return None
 
     class PluginController(ControllerBase):
         url = "/plugin"
-        view_path = "/plugin/page.tsx"
+        view_path = "/plugin/page.vue"
 
         def render(self) -> None:
             return None

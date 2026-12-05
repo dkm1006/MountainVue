@@ -7,25 +7,30 @@ import {
   entrypointInputs,
   mountaineerEntrypoints,
 } from "./mountaineer-entrypoints.mjs";
-import { mountaineerUseClient } from "./mountaineer-use-client.mjs";
+import {
+  developmentBoundaryUrl,
+  mountaineerUseClient,
+} from "./mountaineer-use-client.mjs";
 
 const require = createRequire(mountaineer.toolchain_package_json);
 const projectRequire = createRequire(
   path.join(mountaineer.frontend_root, "package.json"),
 );
-const resolveRuntime = (source) => {
+const resolveVue = (source) => {
   try {
     return projectRequire.resolve(source);
   } catch {
     return require.resolve(source);
   }
 };
-const { defineConfig } = await import(
+const { defineConfig, isFileServingAllowed, normalizePath } = await import(
   pathToFileURL(require.resolve("vite")).href
 );
-const react = (
-  await import(pathToFileURL(require.resolve("@vitejs/plugin-react")).href)
+const vue = (
+  await import(pathToFileURL(require.resolve("@vitejs/plugin-vue")).href)
 ).default;
+const compiler = require(resolveVue("vue/compiler-sfc"));
+const vueRequire = createRequire(resolveVue("vue/package.json"));
 
 const development =
   mountaineer.mode === "development" ? mountaineer : undefined;
@@ -54,16 +59,17 @@ export default defineConfig({
   clearScreen: false,
   resolve: {
     alias: [
-      "react",
-      "react/jsx-runtime",
-      "react/jsx-dev-runtime",
-      "react-dom",
-      "react-dom/client",
-      "react-dom/server.edge",
-    ].map((source) => ({
-      find: new RegExp(`^${source.replaceAll(".", "\\.")}$`),
-      replacement: resolveRuntime(source),
-    })),
+      {
+        find: /^vue$/,
+        replacement: resolveVue("vue/dist/vue.runtime.esm-bundler.js"),
+      },
+      {
+        find: /^vue\/server-renderer$/,
+        replacement: vueRequire.resolve(
+          "@vue/server-renderer/dist/server-renderer.esm-bundler.js",
+        ),
+      },
+    ],
     tsconfigPaths: true,
   },
   define: ssrBuild
@@ -82,8 +88,8 @@ export default defineConfig({
       : undefined,
   plugins: [
     mountaineerEntrypoints(entrypoints, ssrBuild ? "ssr" : "client"),
-    mountaineerUseClient(ssrBuild ? "ssr" : "client"),
-    react(),
+    mountaineerUseClient(ssrBuild ? "ssr" : "client", compiler.parse),
+    vue({ compiler }),
     ...(development
       ? [
           {
@@ -91,33 +97,43 @@ export default defineConfig({
             configureServer(server) {
               server.middlewares.use(
                 `${developmentBase}@mountaineer/client`,
-                (request, response) => {
+                async (request, response, next) => {
                   const params = new URL(
                     request.url ?? "",
                     "http://mountaineer",
                   ).searchParams;
-                  const views = params
-                    .getAll("view")
-                    .map(
-                      (view) =>
-                        `${developmentBase}@fs/${view.replaceAll("\\", "/")}`,
-                    );
-                  const styles = params
-                    .getAll("style")
-                    .map(
-                      (style) =>
-                        `${developmentBase}@fs/${style.replaceAll("\\", "/")}`,
-                    );
-                  if (views.length === 0) {
+                  const viewPaths = params.getAll("view").map(normalizePath);
+                  const fsPath = (file) =>
+                    `/@fs/${encodeURI(file).replaceAll("#", "%23").replaceAll("?", "%3F")}`;
+                  const fsUrl = (file) =>
+                    `${developmentBase.slice(0, -1)}${fsPath(file)}`;
+                  if (viewPaths.length === 0) {
                     response.statusCode = 400;
                     response.end("Missing Mountaineer view");
                     return;
                   }
 
-                  response.setHeader("Content-Type", "text/javascript");
-                  response.end(
-                    developmentClientSource(views, styles, developmentBase),
-                  );
+                  try {
+                    const views = await Promise.all(
+                      viewPaths.map(async (view) => {
+                        if (
+                          !path.isAbsolute(view) ||
+                          !isFileServingAllowed(server.config, fsPath(view))
+                        ) {
+                          return fsUrl(view);
+                        }
+                        const resolved = await server.environments.client.pluginContainer.resolveId(view);
+                        return developmentBoundaryUrl(developmentBase, resolved?.id) ?? fsUrl(view);
+                      }),
+                    );
+                    const styles = params.getAll("style").map(normalizePath).map(fsUrl);
+                    response.setHeader("Content-Type", "text/javascript");
+                    response.end(
+                      developmentClientSource(views, styles, developmentBase),
+                    );
+                  } catch (error) {
+                    next(error);
+                  }
                 },
               );
 
@@ -161,6 +177,7 @@ export default defineConfig({
         cssCodeSplit: true,
         minify: clientBuild.minify,
         sourcemap: "hidden",
+        manifest: true,
         rolldownOptions: {
           input: entrypointInputs(clientBuild.entrypoints),
           output: {

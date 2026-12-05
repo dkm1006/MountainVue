@@ -10,7 +10,7 @@ class DetailRender(RenderBase):
 
 class DetailController(ControllerBase):
     url = "/detail/{detail_id}/"
-    view_path = "/app/detail/page.tsx"
+    view_path = "/app/detail/page.vue"
 
     def __init__(self):
         super().__init__()

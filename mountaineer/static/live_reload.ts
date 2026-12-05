@@ -2,7 +2,7 @@
  * Client-page injected utilities for reloading in response
  * to a development server.
  */
-import { useEffect } from "react";
+import { onMounted, onUnmounted } from "vue";
 
 interface CustomProcess {
   env: {
@@ -53,6 +53,7 @@ class ReconnectWebSocket {
   }
 
   private establishConnection(): void {
+    if (this.forcedClose) return;
     console.debug("Attempting WebSocket connection...");
     this.ws = new WebSocket(this.url, this.protocols);
 
@@ -99,8 +100,8 @@ class ReconnectWebSocket {
   }
 
   public close(): void {
+    this.forcedClose = true;
     if (this.ws) {
-      this.forcedClose = true;
       this.ws.close();
     }
   }
@@ -140,9 +141,11 @@ const mountLiveReload = (
     port = Number(LIVE_RELOAD_PORT);
   }
 
-  useEffect(() => {
+  let connection: ReconnectWebSocket | undefined;
+  onMounted(() => {
     console.log("Connecting to live reload server...");
     const ws = new ReconnectWebSocket(`ws://${host}:${port}/build-events`);
+    connection = ws;
     ws.onmessage = () => {
       // Right now we use a hard-refresh strategy for all events
       window.location.reload();
@@ -150,7 +153,8 @@ const mountLiveReload = (
     ws.onerror = (event) => {
       console.error("WebSocket error:", event);
     };
-  }, []);
+  });
+  onUnmounted(() => connection?.close());
 };
 
 export default mountLiveReload;

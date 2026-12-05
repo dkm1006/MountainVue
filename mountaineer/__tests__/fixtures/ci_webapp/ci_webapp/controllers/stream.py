@@ -11,7 +11,7 @@ class StreamActionResponse(BaseModel):
 
 class StreamController(ControllerBase):
     url = "/stream"
-    view_path = "/app/stream/page.tsx"
+    view_path = "/app/stream/page.vue"
 
     async def render(self) -> None:
         pass

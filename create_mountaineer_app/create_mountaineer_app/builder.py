@@ -137,7 +137,7 @@ def build_project(
                 ui.error("npm dependencies installation failed")
         else:
             ui.error(
-                "npm is not installed and is required to install React dependencies.",
+                "npm is not installed and is required to install Vue dependencies.",
             )
 
         # Update the metadata now that we have a valid environment

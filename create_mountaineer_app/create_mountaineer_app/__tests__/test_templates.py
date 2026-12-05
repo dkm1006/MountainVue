@@ -1,5 +1,8 @@
+import json
 import sys
 from pathlib import Path
+
+import pytest
 
 if sys.version_info >= (3, 11):
     from tomllib import loads as toml_loads
@@ -171,21 +174,13 @@ def test_project_template_build_adds_database_setup_guard(tmp_path: Path):
     build_project(metadata, install_deps=False)
 
     home_controller = (tmp_path / "my_project" / "controllers" / "home.py").read_text()
-    home_view = (
-        tmp_path / "my_project" / "views" / "app" / "home" / "page.tsx"
-    ).read_text()
-    detail_view = (
-        tmp_path / "my_project" / "views" / "app" / "detail" / "page.tsx"
-    ).read_text()
+    views_path = tmp_path / "my_project" / "views" / "app"
+    home_view = (views_path / "home" / "page.vue").read_text()
+    detail_view = (views_path / "detail" / "page.vue").read_text()
     database_setup_helper = (tmp_path / "my_project" / "database_setup.py").read_text()
-    database_setup_view_path = (
-        tmp_path
-        / "my_project"
-        / "views"
-        / "app"
-        / "_common"
-        / "database-setup-page.tsx"
-    )
+    database_setup_view = (
+        views_path / "_common" / "database-setup-page.vue"
+    ).read_text()
     bootstrap_sql = (tmp_path / "bootstrap.sql").read_text().lower()
 
     assert "database_setup_required" in home_controller
@@ -195,9 +190,41 @@ def test_project_template_build_adds_database_setup_guard(tmp_path: Path):
     assert "DatabaseSetupPage" in detail_view
     assert "database_setup_required.createdb_command" in detail_view
     assert 'CREATEDB_COMMAND = "uv run createdb"' in database_setup_helper
-    assert database_setup_view_path.exists()
-    database_setup_view = database_setup_view_path.read_text()
-    assert "{createdbCommand}" in database_setup_view
+    assert "{{ createdbCommand }}" in database_setup_view
     assert "refresh this page" in database_setup_view.lower()
     assert "create table" not in bootstrap_sql
     assert "insert into" not in bootstrap_sql
+
+
+@pytest.mark.parametrize("use_tailwind", [False, True])
+def test_project_template_build_uses_vue(tmp_path: Path, use_tailwind: bool):
+    metadata = ProjectMetadata(
+        project_name="my_project",
+        author_name="John Appleseed",
+        author_email="test@email.com",
+        project_path=tmp_path,
+        package_manager=PackageManager.UV,
+        use_tailwind=use_tailwind,
+        editor_config=None,
+        create_stub_files=True,
+        mountaineer_min_version="0.2.5",
+        mountaineer_dev_path=None,
+    )
+
+    build_project(metadata, install_deps=False)
+
+    project = tmp_path / "my_project"
+    views = project / "views"
+    package = json.loads((views / "package.json").read_text())
+    tsconfig = json.loads((views / "tsconfig.json").read_text())
+
+    assert package["dependencies"]["vue"].startswith("3.5.")
+    assert not {"react", "react-dom", "@types/react"} & (
+        package["dependencies"].keys() | package.get("devDependencies", {}).keys()
+    )
+    assert ("tailwindcss" in package.get("devDependencies", {})) == use_tailwind
+    assert "./**/*.vue" in tsconfig["include"]
+    assert not list(views.rglob("*.tsx"))
+
+    assert (views / "app" / "home" / "page.vue").is_file()
+    assert (views / "app" / "detail" / "page.vue").is_file()

@@ -4,8 +4,7 @@ import path from "node:path";
 const WRAPPER_PREFIX = "\0mountaineer-client-wrapper:";
 // The actual module keeps its real filesystem path with a query marker instead
 // of a \0-prefixed virtual id: rollup's createFilter unconditionally rejects
-// \0 ids, so vite's oxc/esbuild plugin would never run the TS/JSX transform on
-// the boundary's real source and import-analysis would choke on raw TSX.
+// \0 ids, so Vite's TS transform and Vue's SFC compiler need a filesystem id.
 const ACTUAL_QUERY = "mountaineer-client-actual";
 const EXPORT_DEFAULT = /^\s*export\s+default\b/m;
 const EXPORT_ALL = /^\s*export\s+\*\s+from\b/m;
@@ -18,13 +17,25 @@ const NAMED_EXPORTS = [
 const EXPORT_BLOCK =
   /^\s*export\s*\{([^}]*)\}\s*(?:from\s*["'][^"']+["'])?\s*;?/gm;
 
-export function mountaineerUseClient(target) {
+export function developmentBoundaryUrl(base, id) {
+  if (id?.startsWith(WRAPPER_PREFIX)) {
+    // Vite encodes the leading NUL in resolved virtual module URLs.
+    return `${base}@id/__x00__${encodeURI(id.slice(1)).replaceAll("#", "%23").replaceAll("?", "%3F")}`;
+  }
+}
+
+export function mountaineerUseClient(target, parseSfc) {
   const boundaryCache = new Map();
   const exportCache = new Map();
 
   return {
     name: "mountaineer:use-client",
     enforce: "pre",
+    watchChange(id) {
+      const filename = cleanId(id);
+      boundaryCache.delete(filename);
+      exportCache.delete(filename);
+    },
     async resolveId(source, importer) {
       if (source.startsWith(WRAPPER_PREFIX) || isActualId(source)) {
         return source;
@@ -40,7 +51,7 @@ export function mountaineerUseClient(target) {
         return;
       }
 
-      if (await isClientBoundary(resolved.id, boundaryCache)) {
+      if (await isClientBoundary(resolved.id, boundaryCache, parseSfc)) {
         return isActualId(importer)
           ? actualId(cleanId(resolved.id))
           : `${WRAPPER_PREFIX}${cleanId(resolved.id)}`;
@@ -73,20 +84,32 @@ function isActualId(id) {
     return false;
   }
   const query = id.split("?", 2)[1];
-  return query !== undefined && query.split("&").includes(ACTUAL_QUERY);
+  return query === ACTUAL_QUERY;
 }
 
-async function isClientBoundary(id, cache) {
+async function isClientBoundary(id, cache, parseSfc) {
   const filename = cleanId(id);
   if (
+    id !== filename ||
     !path.isAbsolute(filename) ||
-    filename.split(path.sep).includes("node_modules") ||
-    ![".js", ".jsx", ".ts", ".tsx"].includes(path.extname(filename))
+    filename.split(/[/\\]/).includes("node_modules") ||
+    ![".vue", ".js", ".ts"].includes(path.extname(filename))
   ) {
     return false;
   }
   if (!cache.has(filename)) {
-    cache.set(filename, hasUseClientDirective(await readFile(filename, "utf8")));
+    const source = await readFile(filename, "utf8");
+    if (filename.endsWith(".vue")) {
+      const { descriptor } = parseSfc(source, { filename });
+      cache.set(
+        filename,
+        [descriptor.scriptSetup, descriptor.script].some(
+          (script) => script && hasUseClientDirective(script.content),
+        ),
+      );
+    } else {
+      cache.set(filename, hasUseClientDirective(source));
+    }
   }
   return cache.get(filename);
 }
@@ -110,6 +133,9 @@ function hasUseClientDirective(source) {
 }
 
 async function exportSurface(filename, cache) {
+  if (filename.endsWith(".vue")) {
+    return { hasDefault: true, named: [] };
+  }
   if (cache.has(filename)) {
     return cache.get(filename);
   }
@@ -161,11 +187,12 @@ function ssrBoundarySource({ hasDefault, named }) {
     )
     .join("\n");
   return `
-const createClientBoundary = (exportName) => {
-  const Boundary = (props) => props?.children ?? null;
-  Boundary.displayName = \`ClientBoundary(\${exportName})\`;
-  return Boundary;
-};
+import { defineComponent } from "vue";
+const createClientBoundary = (exportName) => defineComponent({
+  name: \`ClientBoundary(\${exportName})\`,
+  inheritAttrs: false,
+  setup: (_, { slots }) => () => slots.default?.(),
+});
 ${hasDefault ? 'export default createClientBoundary("default");' : ""}
 ${exports}
 `;
@@ -179,18 +206,17 @@ function clientBoundarySource(filename, { hasDefault, named }) {
     )
     .join("\n");
   return `
-import React, { useEffect, useState } from "react";
+import { defineComponent, h, onMounted, ref } from "vue";
 import * as actual from ${JSON.stringify(actualId(filename))};
-const createClientBoundary = (Actual, exportName) => {
-  const Boundary = (props) => {
-    const [isMounted, setIsMounted] = useState(false);
-    useEffect(() => setIsMounted(true), []);
-    if (!isMounted) return props?.children ?? null;
-    return React.createElement(Actual, props ?? {});
-  };
-  Boundary.displayName = \`ClientBoundary(\${exportName})\`;
-  return Boundary;
-};
+const createClientBoundary = (Actual, exportName) => defineComponent({
+  name: \`ClientBoundary(\${exportName})\`,
+  inheritAttrs: false,
+  setup: (_, { attrs, slots }) => {
+    const mounted = ref(false);
+    onMounted(() => { mounted.value = true; });
+    return () => mounted.value ? h(Actual, attrs, slots) : slots.default?.();
+  },
+});
 ${hasDefault ? 'export default createClientBoundary(actual.default, "default");' : ""}
 ${exports}
 `;

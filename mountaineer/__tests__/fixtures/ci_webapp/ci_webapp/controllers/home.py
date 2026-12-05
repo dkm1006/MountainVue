@@ -21,7 +21,7 @@ class GetExternalDataResponse(BaseModel):
 
 class HomeController(ControllerBase):
     url = "/"
-    view_path = "/app/home/page.tsx"
+    view_path = "/app/home/page.vue"
 
     def __init__(self):
         super().__init__()

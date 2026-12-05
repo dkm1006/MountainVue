@@ -81,7 +81,7 @@ fn import_pattern() -> Regex {
 fn is_frontend_file(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|extension| extension.to_str()),
-        Some("js" | "jsx" | "ts" | "tsx" | "mjs" | "cjs")
+        Some("vue" | "js" | "jsx" | "ts" | "tsx" | "mjs" | "cjs")
     )
 }
 
@@ -92,13 +92,15 @@ mod tests {
     #[test]
     fn migrates_frontend_imports_without_touching_dependencies_or_plain_strings() {
         let root = tempfile::tempdir().unwrap();
-        let page = root.path().join("page.tsx");
+        let page = root.path().join("page.vue");
         fs::write(
             &page,
-            r#"import { useServer } from "./_server";
+            r#"<script lang="ts">
+import { useServer } from "./_server";
 export { Model } from './_server/models';
 const lazy = import("./_server/lazy");
 const plainString = "./_server";
+</script>
 "#,
         )
         .unwrap();
@@ -113,10 +115,12 @@ const plainString = "./_server";
 
         assert_eq!(
             fs::read_to_string(page).unwrap(),
-            r#"import { useServer } from "./.mountaineer";
+            r#"<script lang="ts">
+import { useServer } from "./.mountaineer";
 export { Model } from './.mountaineer/models';
 const lazy = import("./.mountaineer/lazy");
 const plainString = "./_server";
+</script>
 "#
         );
         assert_eq!(
