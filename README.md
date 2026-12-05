@@ -8,7 +8,7 @@
 
 <p align="center"><i>Move fast. Climb mountains. Don't break things.</i></p>
 
-Mountaineer 🏔️ is a framework to easily build webapps in Python and React. If you've used either of these languages before for development, we think you'll be right at home.
+Mountaineer 🏔️ is a framework for building web apps with Python and Vue 3. Python controllers provide typed data and actions to Vue single-file components. Vite builds the frontend for server-side rendering and browser hydration.
 
 ## Main Features
 
@@ -41,8 +41,8 @@ my_webapp
   /views
     /app
       /home
-        /page.tsx
-      /layout.tsx
+        /page.vue
+      /layout.vue
     /package.json
     /tsconfig.json
   /app.py
@@ -50,7 +50,13 @@ my_webapp
 pyproject.toml
 ```
 
-Every service file is nested under the `my_webapp` root package. Views are defined in a disk-based hierarchy (`views`) where nested routes are in nested folders. This folder acts as your React project and is where you can define requirements and build parameters in `package.json` and `tsconfig.json`. Controllers are defined nearby in a flat folder (`controllers`) where each route is a separate file. Everything else is just standard Python code for you to modify as needed.
+Every service file is nested under the `my_webapp` root package. The `views` folder is your Vue and TypeScript project, with its own `package.json` and `tsconfig.json`. Routes live in nested folders as `page.vue` files, and `layout.vue` files wrap their pages through Vue's default `<slot />`. Each route still has a Python controller in `controllers`.
+
+In `<script setup lang="ts">`, call the generated `useServer()` composable and read fields on the returned reactive object (for example, `serverState.todos`). Don't destructure render fields: reading them through the object lets Vue track updates from server actions.
+
+### Migrating Existing Views
+
+Replace React components with Vue 3 single-file components, set controller `view_path` values to the new `.vue` files, and replace layout `children` with `<slot />`. Replace `react` and `react-dom` with `vue` in `views/package.json`, reinstall frontend dependencies, and rebuild. Python controllers, actions, and render models do not need to be rewritten.
 
 ### Development
 
@@ -88,7 +94,7 @@ automatically.
 
 ### Documentation
 
-- [Mountaineer Tutorial](https://mountaineer.sh/mountaineer/guides/quickstart)
-- [Philosophy & Tradeoffs](https://mountaineer.sh/mountaineer/guides/philosophy)
-- [Concepts](https://mountaineer.sh/mountaineer/guides/views)
-- [API](https://mountaineer.sh/mountaineer/api/actions)
+- [Mountaineer Tutorial](docs/guides/quickstart/page.mdx)
+- [Philosophy & Tradeoffs](docs/guides/philosophy/page.mdx)
+- [Concepts](docs/guides/views/page.mdx)
+- [API](docs/api/actions/page.mdx)

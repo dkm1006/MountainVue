@@ -8,55 +8,39 @@ All that to say - it's not a question of _if_ you'll see errors but _when_. Moun
 
 When client actions call server actions (either sideeffects or passthroughs), their browser needs to make an outgoing fetch request to your server. Your server can throw an error in response to this payload for any reason: validation failures, unexpected state, or just because some internal logic failed.
 
-When your server returns an error, your async action will raise the relevant error. Let's say you have the following component that issues an invalid call to a server action:
+When your server returns an error, the generated action throws it. For example, sending a string that Pydantic can't parse as an integer returns a 422 validation error. Handle it in a Vue event handler with `try`/`catch`:
 
-```typescript
-<button
-  onClick={async () => {
+```vue title="views/app/counter/page.vue"
+<script setup lang="ts">
+import { HTTPValidationErrorException, useServer } from "./.mountaineer";
+
+const serverState = useServer();
+
+async function invalidIncrement() {
+  try {
     await serverState.increment_count({
       requestBody: {
-        // @ts-ignore
+        // @ts-expect-error Deliberately send an invalid value to demonstrate HTTP 422.
         count: "invalid payload",
       },
     });
-  }}
->
-  Invalid Increment
-</button>
-```
-
-When this button is clicked, it will send an `increment_count` action to the server. The server will validate the incoming payload with Pydantic, which will throw a [ValidationError](https://docs.pydantic.dev/latest/errors/validation_errors/) since it expects `count` to be an integer, not a string. The server will then respond with a 422 validation error, which will be passed back to the client and raised in the async function. You can catch this error with a try/catch block:
-
-```typescript
-import { HTTPValidationErrorException } from "./.mountaineer";
-
-...
-
-<button
-  className="rounded-md bg-blue-500 p-2 text-white"
-  onClick={async () => {
-    try {
-      await serverState.increment_count({
-        requestBody: {
-          // @ts-ignore
-          count: "invalid payload",
-        },
-      });
-    } catch (error) {
-      if (error instanceof HTTPValidationErrorException) {
-        console.log(
-          "Validation Error",
-          error.body.detail?.[0].loc,
-          error.body.detail?.[0].msg,
-        );
-      } else {
-        throw error;
-      }
+  } catch (error) {
+    if (error instanceof HTTPValidationErrorException) {
+      console.log(
+        "Validation Error",
+        error.body.detail?.[0]?.loc,
+        error.body.detail?.[0]?.msg,
+      );
+    } else {
+      throw error;
     }
-  }}
->
-  Invalid Increment
-</button>
+  }
+}
+</script>
+
+<template>
+  <button type="button" @click="invalidIncrement">Invalid Increment</button>
+</template>
 ```
 
 Mountaineer converts the error into a custom class and exports it from the view's `.mountaineer` module. This class helps you switch logic depending on the type of error that was raised. Using a class here also has the benefit of typeguarding your error handling, so you'll see IDE recommendations specific to that ValidationError.
@@ -117,6 +101,8 @@ These SSR requests can potentially take a long time. At the extreme, they could 
 Alongside timeouts, it's possible your view's Javascript actually gets into an unrecoverable state and throws an exception during rendering. To help you debug this on the server side, we'll raise this error as a `mountaineer.ssr.V8RuntimeError` and log the stack trace that comes back from the V8 engine.
 
 The paths reported in the stack trace are found from the sourcemap that's created alongside the compiled SSR files. These should point to the files in your view directory that have produced that exception.
+
+The historical trace below is from a React release of Mountaineer. In Vue 3 projects, source-mapped view frames point to `.vue` or supporting `.ts` files instead.
 
 ```bash
 {"level": "ERROR", "name": "mountaineer.logging", "message": "Exception encountered in ComplexController rendering"}

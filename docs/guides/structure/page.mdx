@@ -38,9 +38,9 @@ Every service file is nested under the `my_webapp` root package. This is just a 
 
 ### Mandatory Conventions
 
-`views` - this disk based directory includes a nested npm project. Within it you write all your frontend logics and components, which are regular typescript/tsx files.
+`views` - a nested npm project for Vue single-file components (`.vue`) and supporting TypeScript modules (`.ts`).
 
-Nested routes are in nested folders. This folder acts as your React project and is where you can define requirements and build parameters in `package.json` and `tsconfig.json`.
+Nested routes use `page.vue` files in nested folders. A `layout.vue` wraps its descendants through the default `<slot />`. Set frontend dependencies and TypeScript options in `package.json` and `tsconfig.json`.
 
 Mountaineer supports advanced layout organization patterns, including the ability to isolate layouts to specific sections of your application using the `(root)` folder pattern. For more details, see the [Layout Organization](../views/layout-organization) guide.
 

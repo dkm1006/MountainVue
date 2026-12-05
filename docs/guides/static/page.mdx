@@ -29,12 +29,12 @@ Then, to run against your project:
 uv run ty check
 ```
 
-## Typescript
+## TypeScript and Vue
 
-Typescript's main goal as a language extension to Javascript is to provide typechecking and static analysis. These features are built into the default compiler `tsc`. As such, most frontend issues in your Mountaineer project are typically caught when we compile your typescript code with `uv run build` or progressively with `runserver` or `watch`. However there are some cases where you don't want to perform a full build, like in CI where you just want to validate the current state of your project.
+Vite compiles TypeScript and Vue single-file components but does not type-check them. Use `vue-tsc` to check both TypeScript code and Vue templates, including bindings from the generated `.mountaineer` modules. Install it from your project's `views` directory:
 
 ```bash
-npm install typescript --save-dev
+npm install --save-dev typescript vue-tsc
 ```
 
 The `tsconfig.json` specifies the level of strictness you want to enforce. These options set to the strictest level will catch the most errors:
@@ -50,7 +50,9 @@ The `tsconfig.json` specifies the level of strictness you want to enforce. These
     "strictPropertyInitialization": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true
-  }
+  },
+  "include": ["**/*.ts", "**/*.vue"],
+  "exclude": ["node_modules"]
 }
 ```
 
@@ -65,12 +67,12 @@ The `tsconfig.json` specifies the level of strictness you want to enforce. These
 | noImplicitReturns            | Report error when not all code paths in function return a value.                                                                          |
 | noFallthroughCasesInSwitch   | Prevent fall-through cases in switch statements.                                                                                          |
 
-Then, to run against your project:
+Generate the `.mountaineer` bindings first if they aren't present, for example by running `uv run mountaineer-watch` from the project root until the initial generation completes. Then add a script to your `views/package.json`:
 
 ```json title="views/package.json"
 {
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit"
   }
 }
 ```

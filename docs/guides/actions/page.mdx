@@ -47,7 +47,7 @@ def increment_count(self) -> CustomDataModel:
 
 Keyword arguments can be chained as you expect to customize the sideeffect behavior.
 
-You call the sideeffect from the client through the serverState variable:
+Call a side effect through the reactive object returned by the generated `useServer()` composable. Mountaineer merges new render data into that object, so keep reading fields as `serverState.current_count` rather than destructuring them.
 
 ```typescript
 const response = await serverState.increment_count({
@@ -165,26 +165,27 @@ class MyController(ControllerBase):
 
 For the time being we only support streaming responses in `@passthrough` functions, not `@sideeffect`. It's ill-defined whether we should re-render() content every yield or when the iterator has finished. Yielding in passthrough makes it clear that you just want to stream the yielded value to the client.
 
-In your frontend, you can iterate over these responses with an async generator loop. Each response object will be parsed into your typed schema for you, so you can see typehints like you would for any regular Mountaineer action.
+Use Vue's `onMounted()` to start the stream in the browser. Each response follows the generated TypeScript schema for the action.
 
-```typescript
-import React, { useState, useEffect } from "react";
+```vue title="views/app/metadata/page.vue"
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
+import { useServer } from "./.mountaineer";
 
-const Page = () => {
-  const [currentState, setCurrentState] = useState(-1);
+const serverState = useServer();
+const currentState = ref(-1);
 
-  useEffect(() => {
-      const runStream = async () => {
-        const responseStream = await serverState.stream_metadata({});
-        for await (const response of responseStream) {
-          setCurrentState(response.passthrough.state);
-        }
-      };
-      runStream();
-    }, []);
+onMounted(async () => {
+  const responseStream = await serverState.stream_metadata({});
+  for await (const response of responseStream) {
+    currentState.value = response.passthrough.state;
+  }
+});
+</script>
 
-  return <div>{currentState}</div>;
-}
+<template>
+  <div>{{ currentState }}</div>
+</template>
 ```
 
 You'll see the first event state `1` for 10 seconds, then it will update to `2`.

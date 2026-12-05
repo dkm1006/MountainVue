@@ -8,7 +8,7 @@ Mountaineer plugins are essentially **reusable Mountaineer projects** that can b
 
 Think of plugins as mini-applications with their own:
 - **Controllers** - Backend logic and API endpoints
-- **Views** - Frontend React components and pages  
+- **Views** - Vue components and pages
 - **Models** - Data structures and database schemas
 - **Static assets** - CSS, images, and other resources
 - **Build configuration** - Custom bundlers and compilation steps
@@ -74,27 +74,26 @@ Here are some compelling use cases for Mountaineer plugins:
 
 ## Plugin Structure
 
-Let's examine the structure of `mountaineer-exceptions` as a reference implementation:
+A view-backed plugin can use the following structure:
 
 ```
-mountaineer-exceptions/
+your-plugin/
 ├── pyproject.toml                    # Package configuration
-├── mountaineer_exceptions/
+├── your_plugin/
 │   ├── __init__.py
 │   ├── plugin.py                     # Main plugin definition
 │   ├── cli.py                        # Build script for the plugin
 │   ├── controllers/                  # Backend controllers
 │   │   ├── __init__.py
-│   │   ├── exception_controller.py   # Main controller logic
-│   │   └── traceback.py             # Supporting utilities
+│   │   └── main_controller.py        # Main controller logic
 │   └── views/                        # Frontend views
 │       ├── __init__.py              # View path utilities
 │       ├── core/
 │       │   ├── main.css             # Plugin-specific styles
-│       │   ├── layout.tsx           # Layout components
-│       │   └── exception/
-│       │       ├── page.tsx         # Main exception page
-│       │       └── .mountaineer/    # Generated server hooks
+│       │   ├── layout.vue           # Layout with a default slot
+│       │   └── main/
+│       │       ├── page.vue         # Main plugin page
+│       │       └── .mountaineer/    # Generated client bindings
 │       └── .mountaineer/static/     # Compiled assets
 └── README.md
 ```
@@ -161,54 +160,53 @@ Plugin controllers follow standard Mountaineer controller conventions:
 from mountaineer.controller import ControllerBase
 from mountaineer.paths import ManagedViewPath
 from mountaineer.render import RenderBase
+from pydantic import BaseModel
 
 from your_plugin.views import get_core_view_path
 
+class PluginItem(BaseModel):
+    id: int
+    name: str
+
 class MainRender(RenderBase):
-    # Define your render data structure
     message: str
-    items: list[dict]
+    items: list[PluginItem]
 
 class MainController(ControllerBase):
     url = "/your-plugin"  # Plugin routes should be namespaced
     view_path = (
         ManagedViewPath.from_view_root(get_core_view_path(""))
-        / "core/main/page.tsx"
+        / "core/main/page.vue"
     )
 
     def render(self) -> MainRender:
         return MainRender(
             message="Hello from plugin!",
-            items=[{"id": 1, "name": "Example"}]
+            items=[PluginItem(id=1, name="Example")]
         )
 ```
 
 ### 4. **Frontend Views**
 
-Plugin views are standard React components with TypeScript:
+Plugin views are standard Vue single-file components. Keep the reactive object returned by the generated `useServer()` composable intact:
 
-```typescript title="your_plugin/views/core/main/page.tsx"
-import React from "react";
+```vue title="your_plugin/views/core/main/page.vue"
+<script setup lang="ts">
 import { useServer } from "./.mountaineer";
 
-const MainPage = (): JSX.Element => {
-  const serverState = useServer();
+const serverState = useServer();
+</script>
 
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold">{serverState.message}</h1>
-      <ul className="mt-4">
-        {serverState.items.map((item) => (
-          <li key={item.id} className="py-2">
-            {item.name}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
-
-export default MainPage;
+<template>
+  <div class="p-8">
+    <h1 class="text-2xl font-bold">{{ serverState.message }}</h1>
+    <ul class="mt-4">
+      <li v-for="item in serverState.items" :key="item.id" class="py-2">
+        {{ item.name }}
+      </li>
+    </ul>
+  </div>
+</template>
 ```
 
 ### 5. **Build Configuration**
@@ -385,6 +383,8 @@ dependencies = [
 ```
 
 If your plugin depends on specific integration behavior, be explicit about that in your README as well. For example, note whether it works as a router-only plugin, whether it requires compiled view assets, and whether its controllers use relative `view_path` values or inferred `ManagedViewPath` roots.
+
+For plugins that ship views, use a release built for the Vue version of Mountaineer. An older plugin's compiled React views do not become Vue components when the host app upgrades.
 
 ## Examples in the Wild
 

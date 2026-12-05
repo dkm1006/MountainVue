@@ -1,47 +1,28 @@
 # Views & Layouts
 
-Your React app should be initialized in the `/views` folder of your Mountaineer project. This is the directory where we look for `package.json` and `tsconfig.json`, and where the frontend build pipeline looks for project-specific overrides. In other words, the views folder should look just like your frontend application if you were building a Single-Page-App (SPA). It's just embedded within your larger Mountaineer project and rendered separately.
+Your Vue 3 app lives in the `/views` folder of your Mountaineer project, alongside its `package.json` and `tsconfig.json`. Mountaineer uses Vite to compile the Vue components for both the server and the browser.
 
-If you want the architectural rationale for this Python + React split, see [Philosophy & Tradeoffs](../philosophy).
+If you want the architectural rationale for this Python + Vue split, see [Philosophy & Tradeoffs](../philosophy).
 
-We expect that all controller views will be labeled as a `page.tsx`, so they'll typically sit in a folder with themselves and other tightly connected React components. These views should have one default export, which is your page constructor:
+Use a Vue single-file component (SFC) named `page.vue` for each page. Use `<script setup lang="ts">` for its TypeScript logic and `<template>` for its markup. Let your Python controller's `render()` supply the initial page data so the browser doesn't need to fetch it on load.
 
-```typescript title="/views/app/home/page.tsx"
-import React from "react";
+Mountaineer server-renders the initial HTML, and Vue hydrates it in the browser. Use `onMounted()` for code that should run only after the component mounts in the browser:
 
-const Home = () => {
-  return (
-    <div>
-      <h1>Home</h1>
-      <p>Welcome to the home page!</p>
-    </div>
-  );
-}
+```vue title="/views/app/home/page.vue"
+<script setup lang="ts">
+import { onMounted } from "vue";
 
-export default Home;
-```
+onMounted(() => {
+  console.log("The page has been hydrated in the browser!");
+});
+</script>
 
-We don't support async functions for these page renders, instead expecting that your backend will provide all data required to serialize the view.
-
-If you want actions performed on the client-side after the view has been hydrated with Javascript, you can use a `useEffect` hook with an empty dependency list:
-
-```typescript title="/views/app/home/page.tsx"
-import React, { useEffect } from "react";
-
-const Home = () => {
-  useEffect(() => {
-    console.log("The page has been hydrated with Javascript!");
-  }, []);
-
-  return (
-    <div>
-      <h1>Home</h1>
-      <p>Welcome to the home page!</p>
-    </div>
-  );
-}
-
-export default Home;
+<template>
+  <div>
+    <h1>Home</h1>
+    <p>Welcome to the home page!</p>
+  </div>
+</template>
 ```
 
 ## Controllers
@@ -50,7 +31,8 @@ A controller backs a view in a 1:1 relationship. It provides the backend plumbin
 
 ```python title="/controllers/home.py"
 
-from mountaineer import sideeffect, ControllerBase, RenderBase
+from fastapi import Depends
+from mountaineer import ControllerBase, RenderBase
 
 from iceaxe import select, DBConnection
 from iceaxe.mountaineer import DatabaseDependencies
@@ -62,13 +44,13 @@ class HomeRender(RenderBase):
 
 class HomeController(ControllerBase):
     url = "/"
-    view_path = "/app/home/page.tsx"
+    view_path = "/app/home/page.vue"
 
     async def render(
         self,
         session: DBConnection = Depends(DatabaseDependencies.get_db_connection)
     ) -> HomeRender:
-        todos = (await session.execute(select(TodoItem))).all()
+        todos = await session.exec(select(TodoItem))
 
         return HomeRender(
             todos=todos
@@ -89,7 +71,7 @@ You can do:
 ```python
 class DetailController(ControllerBase):
     url = "/details/{item_id}"
-    view_path = "/app/details/page.tsx"
+    view_path = "/app/details/page.vue"
 
     async def render(
         self,
@@ -115,7 +97,7 @@ from fastapi import Query
 
 class SearchController(ControllerBase):
     url = "/search"
-    view_path = "/app/search/page.tsx"
+    view_path = "/app/search/page.vue"
 
     async def render(
         self,
@@ -131,30 +113,22 @@ class SearchController(ControllerBase):
 
 ## Layouts
 
-We also support the Next.js `layout.tsx` convention, which is a special file that will be used to wrap all containing views in a common layout. This is useful for things like headers, footers, and other common elements.
+A `layout.vue` wraps the pages in its directory and subdirectories. Use Vue's default `<slot />` to render the next layout or page inside it:
 
-The children of the page will be passed as `{children}` to the layout component. Make sure to include this in your rendered view:
-
-```typescript title="/views/app/layout.tsx"
-import React from "react";
-
-const Layout = ({ children } : { children: React.ReactNode }) => {
-  return (
-    <div>
-      <header>
-        <h1>My Website</h1>
-      </header>
-      <main>
-        {children}
-      </main>
-      <footer>
-        <p>© My Website</p>
-      </footer>
-    </div>
-  );
-}
-
-export default Layout;
+```vue title="/views/app/layout.vue"
+<template>
+  <div>
+    <header>
+      <h1>My Website</h1>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer>
+      <p>© My Website</p>
+    </footer>
+  </div>
+</template>
 ```
 
 This allows you to chain layouts before rendering the final, most specific page:
@@ -163,15 +137,15 @@ This allows you to chain layouts before rendering the final, most specific page:
 views/
 └── app/
     ├── dashboard/
-    │   ├── layout.tsx
+    │   ├── layout.vue
     │   ├── home/
-    │   │   └── page.tsx
+    │   │   └── page.vue
     │   └── settings/
-    │       └── page.tsx
-    └── layout.tsx
+    │       └── page.vue
+    └── layout.vue
 ```
 
-When rendering `dashboard/home/page.tsx`, the view will be wrapped in the `app/dashboard/layout.tsx` layout alongside `app/layout.tsx`. These layout files will be automatically found by Mountaineer during the build process. They don't require any explicit declaration in your Python backend if you're just using them for styling.
+When Mountaineer renders `app/dashboard/home/page.vue`, `app/layout.vue` wraps `app/dashboard/layout.vue`, which wraps the page. Mountaineer finds layout files automatically during the build. A layout that only supplies markup or styling doesn't need a Python controller.
 
 For more advanced layout organization, including isolating layouts to specific sections of your application using the `(root)` folder pattern, see the [Layout Organization](./layout-organization) guide.
 
@@ -189,7 +163,7 @@ class RootLayoutRender(RenderBase):
     layout_value: int
 
 class RootLayoutController(LayoutControllerBase):
-    view_path = "/app/layout.tsx"
+    view_path = "/app/layout.vue"
 
     def __init__(self):
         super().__init__()
@@ -205,34 +179,28 @@ class RootLayoutController(LayoutControllerBase):
         self.layout_value += 1
 ```
 
-All these functions are now exposed to the frontend layout, including the link generator, state, and any actions specified.
+The generated `useServer()` composable exposes render fields, actions, and the link generator on one reactive object. Read render fields through that object, such as `serverState.layout_value`, rather than destructuring them, so your layout tracks side-effect updates.
 
-```typescript title="/views/app/layout.tsx"
-import React, { ReactNode } from "react";
+```vue title="/views/app/layout.vue"
+<script setup lang="ts">
 import { useServer } from "./.mountaineer";
 
-const Layout = ({ children }: { children: ReactNode }) => {
-  const serverState = useServer();
+const serverState = useServer();
+</script>
 
-  return (
-    <div className="p-6">
-      <h1>Layout State: {serverState.layout_value}</h1>
-      <div>{children}</div>
-      <div>
-        <button
-          className="rounded-md bg-indigo-500 p-2 text-white"
-          onClick={async () => {
-            await serverState.increment_layout_value();
-          }}
-        >
-          Increase Ticker
-        </button>
-      </div>
-    </div>
-  );
-};
-
-export default Layout;
+<template>
+  <div class="p-6">
+    <h1>Layout State: {{ serverState.layout_value }}</h1>
+    <slot />
+    <button
+      type="button"
+      class="rounded-md bg-indigo-500 p-2 text-white"
+      @click="serverState.increment_layout_value()"
+    >
+      Increase Ticker
+    </button>
+  </div>
+</template>
 ```
 
 Once your controller is declared, you'll need to mount your layout into the AppController like you do for regular pages.
@@ -246,9 +214,9 @@ In general you can implement layout controllers just like you do for pages. But 
 
 It's also worth noting that layout controllers will resolve their dependencies in the same scope as the page controllers. So if you need database access within your layout, you'll receive the same underlying transaction as the page controller. This makes dependency injection a powerful way to save on resources, but be careful to not treat them as isolated objects.
 
-## Typescript Configuration
+## TypeScript Configuration
 
-If you want to customize how Mountaineer builds your view files into raw client-side javascript, add a `tsconfig.json` file. The Typescript website includes a [full list](https://www.typescriptlang.org/tsconfig) of the available options here. A good place to start is:
+Use `views/tsconfig.json` to configure TypeScript for your Vue project. Vite compiles the SFCs; use [`vue-tsc`](../static) to type-check their scripts and templates. The TypeScript website has a [full list](https://www.typescriptlang.org/tsconfig) of available options. A good place to start is:
 
 ```json
 {
@@ -265,9 +233,9 @@ If you want to customize how Mountaineer builds your view files into raw client-
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "preserve",
-    "incremental": true,
+    "incremental": true
   },
+  "include": ["**/*.ts", "**/*.vue"],
   "exclude": ["node_modules"]
 }
 ```
@@ -278,7 +246,6 @@ A common convention is importing all your view paths with absolute paths (like `
 {
   "compilerOptions": {
     "target": "es2017",
-    ...
     "paths": {
       "@/*": ["./*"]
     }
@@ -287,16 +254,21 @@ A common convention is importing all your view paths with absolute paths (like `
 }
 ```
 
-## Client-Only Modules
+## Client-Only Components
 
-If a component depends on browser-only APIs or third-party libraries that cannot execute during SSR, add the exact directive below at the top of the file:
+If an SFC imports a library that cannot execute during SSR, place `'use client';` as the first statement inside its `<script setup lang="ts">` block (or its ordinary `<script>` block):
 
-```tsx
+```vue title="/views/app/components/BrowserWidget.vue"
+<script setup lang="ts">
 'use client';
+import Widget from "browser-only-widget";
+</script>
+
+<template>
+  <Widget />
+</template>
 ```
 
-Mountaineer will scan the import graph during bundling. If a page, layout, or imported local module contains `'use client'`, that module becomes a client boundary.
+The server bundle does not execute the marked SFC or its browser-only imports. During SSR and initial hydration, Mountaineer renders only the boundary's default slot, if one is provided. After mount, the real component takes over and receives the boundary's attributes and slots.
 
-Mountaineer treats these as client boundaries during bundling. The server bundle never executes the marked module. During SSR the boundary renders its `children` passthrough or `null`, and after hydration the browser swaps in the real client component. That preserves SSR for the surrounding tree without importing browser-only packages into the server bundle.
-
-The recommended pattern is to wrap browser-only libraries in a small local component marked with `'use client'`, then import that wrapper from your page or layout. Modules marked `'use client'` should export React components rather than shared utilities.
+Keep the boundary small: wrap the browser-only library in a local SFC, then import that wrapper from your page or layout. For browser-only work that doesn't require an SSR-incompatible import, use `onMounted()` instead.

@@ -1,6 +1,6 @@
 # Layout Organization
 
-Mountaineer supports flexible layout organization patterns inspired by Next.js. This guide explains how to structure your layouts for different scenarios.
+Mountaineer finds `layout.vue` files by walking up from each page's directory. Each layout renders the next layout or page through its default `<slot />`.
 
 ## Default Layout Structure
 
@@ -9,18 +9,18 @@ By default, Mountaineer uses a cascading layout system where layouts apply to al
 ```
 views/
 └── app/
-    ├── layout.tsx         # Root layout (applies to all pages)
+    ├── layout.vue         # Root layout (applies to all pages)
     ├── home/
-    │   └── page.tsx       # Uses root layout
+    │   └── page.vue       # Uses root layout
     └── dashboard/
-        ├── layout.tsx     # Dashboard layout (applies to all dashboard pages)
+        ├── layout.vue     # Dashboard layout (applies to all dashboard pages)
         ├── home/
-        │   └── page.tsx   # Uses both root and dashboard layouts
+        │   └── page.vue   # Uses both root and dashboard layouts
         └── settings/
-            └── page.tsx   # Uses both root and dashboard layouts
+            └── page.vue   # Uses both root and dashboard layouts
 ```
 
-In this structure, when rendering `dashboard/home/page.tsx`, the page will be wrapped by both the `dashboard/layout.tsx` and the root `app/layout.tsx`.
+In this structure, `app/layout.vue` wraps `app/dashboard/layout.vue`, which wraps `app/dashboard/home/page.vue`.
 
 ## Optional Layout Structure with (root) Folder
 
@@ -30,16 +30,16 @@ For more granular control over which layouts apply to which pages, you can use t
 views/
 └── app/
     ├── (root)/            # Root group
-    │   ├── layout.tsx     # Layout only applies within this group
+    │   ├── layout.vue     # Layout only applies within this group
     │   └── home/
-    │       └── page.tsx   # Uses the (root) layout
+    │       └── page.vue   # Uses the (root) layout
     └── dashboard/         # Separate section not using the (root) layout
-        └── page.tsx       # Doesn't use any layout
+        └── page.vue       # Doesn't use any layout
 ```
 
 In this structure:
-- The layout in `(root)/layout.tsx` only applies to pages within the `(root)` directory
-- Pages outside the `(root)` directory (like `dashboard/page.tsx`) don't inherit the root layout
+- The layout in `(root)/layout.vue` only applies to pages within the `(root)` directory
+- Pages outside the `(root)` directory (like `dashboard/page.vue`) don't inherit the root layout
 
 This pattern is useful when:
 - You want different sections of your app to have completely different layouts
@@ -54,15 +54,15 @@ You can also nest these layout groups for even more control:
 views/
 └── app/
     ├── (root)/
-    │   ├── layout.tsx
+    │   ├── layout.vue
     │   ├── home/
-    │   │   └── page.tsx   # Uses only the (root) layout
+    │   │   └── page.vue   # Uses only the (root) layout
     │   └── (admin)/
-    │       ├── layout.tsx # Admin layout
+    │       ├── layout.vue # Admin layout
     │       └── dashboard/
-    │           └── page.tsx # Uses both (root) and (admin) layouts
+    │           └── page.vue # Uses both (root) and (admin) layouts
     └── auth/
-        └── page.tsx       # Doesn't use any layout
+        └── page.vue       # Doesn't use any layout
 ```
 
 ## Implementation Details

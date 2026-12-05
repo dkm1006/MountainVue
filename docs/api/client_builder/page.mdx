@@ -1,10 +1,8 @@
 ## Client Builder
 
-Our "client builder" collection of classes manages generating the Typescript definitions from
-the defined Python controllers. While this component doesn't affect the actual value of the parsed
-values retrieved from the `fetched()` API at runtime, it's critical for development (IDE typehints
-and CI static typechecking). Working with semantic types that are always in sync with the backend
-is one of the core benefits of using Mountaineer.
+The client builder generates TypeScript bindings from Python controllers. Those bindings include
+typed actions and links, as well as `useServer()`, the Vue composable that exposes render fields on
+one reactive object. The Python controller remains the source of truth for the data and its types.
 
 ## Evolution
 

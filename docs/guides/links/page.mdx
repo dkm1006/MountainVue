@@ -18,25 +18,23 @@ Alongside generating the appropriate API and router files, Mountaineer will dete
 
 This particular generator will require a `detail_id` and support an optional `checking_out` boolean. The `detail_id` is required because it's a part of the controller url. `checking_out` on the other hand is optional, since it has a default keyword argument in the case that another value isn't provided.
 
-On the client side, you can now create these dynamic links anywhere within your application. Mount the server state of the current view and use the included `linkGenerator`.
+In your Vue view, call the generated `useServer()` composable and use its `linkGenerator`. Vue's `:href` binding sets the link's URL:
 
-```typescript
-const MyHomeRoute = () => {
-  const serverState = useServer();
+```vue title="views/app/home/page.vue"
+<script setup lang="ts">
+import { useServer } from "./.mountaineer";
 
-  return (
-    <a
-      href={serverState.linkGenerator.detailController({
-        detail_id: "9280ca4d-e607-486a-a343-7bbaae6b5a86",
-      })}
-    >
-      Detail Link
-    </a>
-  )
-}
+const serverState = useServer();
+</script>
+
+<template>
+  <a :href="serverState.linkGenerator.detailController({ detail_id: 42 })">
+    Detail Link
+  </a>
+</template>
 ```
 
-Not providing the `detail_id`, or providing an incorrect type for the ID, will throw a typescript error at compile time.
+`vue-tsc` reports a type error if you omit `detail_id` or pass the wrong type.
 
 ## Link Parameters
 

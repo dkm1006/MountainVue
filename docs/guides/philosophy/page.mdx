@@ -2,34 +2,34 @@
 
 Mountaineer is opinionated about the seam between the backend and frontend, and deliberately less opinionated about many of the tools around that seam.
 
-The goal is not to replace every tool in your stack; instead we aim to make the common path for Python + React webapps feel coherent from first render to long-term maintenance.
+The goal is not to replace every tool in your stack; instead we aim to make the common path for Python + Vue 3 web apps feel coherent from first render to long-term maintenance.
 
 ## What Mountaineer Optimizes For
 
 - Out-of-the-box projects that boot locally and deploy in a container without a lot of incidental setup
-- A single typed data flow from Python models and render payloads to generated TypeScript hooks and links
+- A single typed data flow from Python models and render payloads to the generated `useServer()` composable and links
 - Server-first page development, where most business logic lives in Python and the frontend focuses on presentation and client interactivity
-- Server-side rendering and hydration without maintaining a separate API layer or Node server just to move data into React
+- Server-side rendering and Vue hydration without maintaining a separate API layer or a production Node.js server
 - Development ergonomics that still hold up once a project grows past a toy app
 
-## Compared With Django + React
+## Compared With Django + Vue
 
-Mountaineer is best thought of as a tighter integration between a Python backend and a React frontend, not as a kitchen-sink replacement for Django.
+Mountaineer integrates a Python backend with a Vue frontend. It is not a kitchen-sink replacement for Django.
 
-Django + React gives you more freedom to assemble each layer independently, but that flexibility usually means more plumbing: defining API contracts twice, keeping routes and types in sync, and building your local workflow around multiple moving pieces. Mountaineer trades some of that flexibility for a more integrated loop.
+Django + Vue gives you more freedom to assemble each layer independently, but that flexibility usually means more plumbing: defining API contracts twice, keeping routes and types in sync, and building your local workflow around multiple moving pieces. Mountaineer trades some of that flexibility for a more integrated loop.
 
 | Area | Mountaineer Bias | Tradeoff |
 | --- | --- | --- |
-| Frontend/backend interface | Generate hooks, links, and action wrappers from controller signatures | You adopt Mountaineer's controller and action conventions instead of hand-rolling every API surface |
-| Views | React and TSX with server-side rendering | Mountaineer is not centered on Jinja or DTL-style templates |
-| Project structure | Disk-based routing and a dedicated `views` project | The filesystem layout is more opinionated than a fully bespoke Django + React setup |
+| Frontend/backend interface | Generate the `useServer()` composable, links, and action wrappers from controller signatures | You adopt Mountaineer's controller and action conventions instead of hand-rolling every API surface |
+| Views | Vue single-file components with server-side rendering | Mountaineer is not centered on Jinja or DTL-style templates |
+| Project structure | Disk-based view discovery and a dedicated `views` project | The filesystem layout is more opinionated than a fully bespoke Django + Vue setup |
 | Performance | FastAPI/Starlette HTTP handling plus Rust-backed build and render infrastructure | Performance work supports DX and SSR, not "benchmark first at any cost" design |
 
 ## Separate Webapps
 
 One of the most natural entry points into Mountaineer is realizing that your FastAPI app is no longer just an API.
 
-Maybe it started as a clean backend service. Then you add an internal dashboard, a customer-facing settings page, some authenticated flows, or a richer frontend than server templates really want to carry. At that point, the default move is often to create a separate React app and wire the two together over a hand-maintained API boundary.
+Maybe it started as a clean backend service. Then you add an internal dashboard, a customer-facing settings page, some authenticated flows, or a richer frontend than server templates really want to carry. At that point, the default move is often to create a separate frontend app and wire the two together over a hand-maintained API boundary.
 
 That works, but it also creates a second application to develop, deploy, and keep in sync. You now have two routing systems, two sets of types, another build toolchain, and one more place where the contract between backend and frontend can drift.
 
@@ -39,7 +39,7 @@ It is also a good fit if you like FastAPI philosophically and want something wit
 
 ## What Is Configurable
 
-Most code you write is still ordinary Python and ordinary React.
+Most code you write is still ordinary Python and ordinary Vue.
 
 ### Backend
 
@@ -47,7 +47,7 @@ Controllers are normal Python classes. Dependencies use FastAPI's dependency inj
 
 ### Frontend
 
-The `views` directory is a normal React and TypeScript project. Mountaineer reads your `package.json`, `tsconfig.json`, and PostCSS configuration while Vite provides the same CSS pipeline in development and production.
+The `views` directory is a normal Vue and TypeScript project. Vite compiles the SFCs and provides the same CSS pipeline in development and production. Keep your project dependencies, TypeScript settings, and PostCSS configuration in `views`.
 
 ### Data Layer
 
@@ -61,13 +61,13 @@ Some pieces are deliberately not a dropdown setting.
 
 - The contract between controllers and the frontend is built around `render`, `@sideeffect`, `@passthrough`, generated `.mountaineer` helpers, and disk-based view discovery
 - The frontend build pipeline is part of the framework rather than a generic "bring any bundler" adapter
-- Mountaineer assumes React is the primary view layer rather than server templates
+- Mountaineer assumes Vue is the primary view layer rather than server templates
 
 That means you can customize a lot inside the Python and TypeScript projects, but swapping the core bundler or replacing the controller-to-frontend contract is not currently a first-class configuration knob.
 
 ## What Mountaineer Is Not Trying To Be
 
-Mountaineer is not trying to be the most batteries-included framework in Python, and it is not trying to hide ordinary Python or ordinary React behind a giant abstraction layer.
+Mountaineer is not trying to be the most batteries-included framework in Python, and it is not trying to hide ordinary Python or ordinary Vue behind a giant abstraction layer.
 
 The design target is closer to "everything you need, but not the kitchen sink":
 
@@ -83,6 +83,6 @@ In practice, the best live signal is the GitHub [issue tracker](https://github.c
 
 If you are evaluating whether Mountaineer is a good fit, the simplest rule of thumb is this:
 
-- Use it when you want Python business logic and a React UI without hand-maintaining the contract between them
+- Use it when you want Python business logic and a Vue UI without hand-maintaining the contract between them
 - Expect some opinionated conventions around routing, generated client helpers, and the build pipeline that make your life easier
 - Look elsewhere if your main priority is template-driven views or independently swapping every layer of the frontend toolchain
