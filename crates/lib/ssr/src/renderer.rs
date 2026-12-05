@@ -63,7 +63,7 @@ impl<'a> Ssr<'a> {
         }
     }
 
-    /// Executes every function exported by the entry-point object and concatenates the results.
+    /// Executes every exported function, resolving promises through V8 microtasks.
     pub fn render_to_string(&self, params: Option<&str>) -> Result<String> {
         Self::render(
             &self.source,
@@ -156,11 +156,46 @@ impl<'a> Ssr<'a> {
                 )));
             }
 
-            let result_str = result
-                .expect("Function call did not return a value")
-                .to_rust_string_lossy(try_catch);
+            let result = result.ok_or_else(|| {
+                Error::JavaScript(format!("Function '{name}' did not return a value"))
+            })?;
+            let result = if let Ok(promise) = v8::Local::<v8::Promise>::try_from(result) {
+                let isolate: &mut v8::Isolate = try_catch.as_mut();
+                isolate.perform_microtask_checkpoint();
+                match promise.state() {
+                    v8::PromiseState::Fulfilled => promise.result(try_catch),
+                    v8::PromiseState::Rejected => {
+                        let reason = promise.result(try_catch);
+                        let message = reason.to_rust_string_lossy(try_catch);
+                        let stack = if reason.is_native_error() {
+                            let object = v8::Local::<v8::Object>::try_from(reason).unwrap();
+                            let stack_key = v8::String::new(try_catch, "stack").unwrap();
+                            object
+                                .get(try_catch, stack_key.into())
+                                .filter(|value| value.is_string())
+                                .map(|value| {
+                                    format!("\nStack: {}", value.to_rust_string_lossy(try_catch))
+                                })
+                                .unwrap_or_default()
+                        } else {
+                            String::new()
+                        };
+                        return Err(Error::JavaScript(format!(
+                            "Error calling function '{name}': {message}{stack}"
+                        )));
+                    }
+                    v8::PromiseState::Pending => {
+                        return Err(Error::JavaScript(format!(
+                            "SSR function '{name}' returned a promise that did not settle. \
+                             The embedded renderer only supports async work driven by microtasks."
+                        )));
+                    }
+                }
+            } else {
+                result
+            };
 
-            rendered.push_str(&result_str);
+            rendered.push_str(&result.to_rust_string_lossy(try_catch));
         }
 
         Ok(rendered)
@@ -357,6 +392,39 @@ impl<'a> Ssr<'a> {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn resolves_async_render() {
+        let ssr = Ssr::new(
+            "var SSR = { async Index() { await Promise.resolve(); return '<main>Vue</main>'; } };"
+                .to_string(),
+            "SSR",
+        );
+        assert_eq!(ssr.render_to_string(None).unwrap(), "<main>Vue</main>");
+    }
+
+    #[test]
+    fn reports_rejected_render_with_stack() {
+        let ssr = Ssr::new(
+            "var SSR = { async Index() { await Promise.resolve(); throw new Error('render failed'); } };"
+                .to_string(),
+            "SSR",
+        );
+        let error = ssr.render_to_string(None).unwrap_err().to_string();
+        assert!(error.contains("render failed"));
+        assert!(error.contains("Stack: Error: render failed"));
+        assert!(error.contains("at Object.Index"));
+    }
+
+    #[test]
+    fn reports_unsettled_render() {
+        let ssr = Ssr::new(
+            "var SSR = { Index: () => new Promise(() => {}) };".to_string(),
+            "SSR",
+        );
+        let error = ssr.render_to_string(None).unwrap_err().to_string();
+        assert!(error.contains("promise that did not settle"));
+    }
 
     #[test]
     fn render_no_timeout() {
