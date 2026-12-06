@@ -1,6 +1,6 @@
 use console::{colors_enabled, colors_enabled_stderr, Style};
 use indicatif::{ProgressBar, ProgressStyle};
-use mountaineer_terminal as terminal;
+use mountainvue_terminal as terminal;
 use std::{
     fmt::Display,
     sync::{Mutex, OnceLock},
@@ -38,7 +38,7 @@ pub(super) fn start_startup_spinner() {
         ProgressStyle::with_template("{spinner:.green.bold} {msg}")
             .expect("valid startup spinner template"),
     );
-    spinner.set_message("Starting Mountaineer...");
+    spinner.set_message("Starting MountainVue...");
     spinner.enable_steady_tick(Duration::from_millis(80));
     *startup_spinner_slot().lock().unwrap() = Some(spinner);
 }

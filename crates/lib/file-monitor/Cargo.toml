@@ -1,5 +1,5 @@
 [package]
-name = "mountaineer-file-monitor"
+name = "mountainvue-file-monitor"
 version = "0.1.0"
 edition = "2021"
 publish = false

@@ -46,12 +46,12 @@ RUN rustc --version \
     && npm --version
 
 # Copy the application files
-COPY mountaineer mountaineer
+COPY mountainvue mountainvue
 COPY pyproject.toml .
 COPY Cargo.toml .
 COPY Cargo.lock .
 COPY src src
-COPY create_mountaineer_app create_mountaineer_app
+COPY create_mountainvue_app create_mountainvue_app
 COPY README.md .
 COPY Makefile .
 COPY ci_webapp my_website

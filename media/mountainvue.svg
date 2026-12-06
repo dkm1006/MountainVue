@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-labelledby="title">
+  <title id="title">MountainVue</title>
+  <rect width="640" height="160" rx="20" fill="#e5f4e9"/>
+  <path d="M38 116 96 35l58 81Z" fill="#243f3d"/>
+  <path d="m75 65 21-30 22 30-10-4-12 11-11-11Z" fill="#fff"/>
+  <path d="m106 116 37-54 37 54Z" fill="#38865e"/>
+  <text x="204" y="102" fill="#243f3d" font-family="system-ui, sans-serif" font-size="62" font-weight="700">Mountain<tspan fill="#28734d">Vue</tspan></text>
+</svg>

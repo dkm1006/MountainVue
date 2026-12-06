@@ -1,4 +1,4 @@
-"""Run one idle worker owned by ``mountaineer-hot-reload-pool``.
+"""Run one idle worker owned by ``mountainvue-hot-reload-pool``.
 
 Invocation::
 
@@ -15,7 +15,7 @@ The worker then reads exactly one newline-delimited JSON command from stdin::
 ``payload_path`` must reference a serialized ``RuntimePayload``. The
 ``generation`` field is carried for protocol consistency but is not interpreted
 by this process. After activation, the worker restores normal SIGINT handling,
-loads the payload, and serves until the Mountaineer runtime exits. It produces
+loads the payload, and serves until the MountainVue runtime exits. It produces
 no stdout protocol.
 """
 
@@ -37,7 +37,7 @@ command = json.loads(sys.stdin.readline())
 signal.signal(signal.SIGINT, signal.default_int_handler)
 
 try:
-    runtime = importlib.import_module("mountaineer.runtime")
+    runtime = importlib.import_module("mountainvue.runtime")
     payload = runtime.RuntimePayload.model_validate_json(
         open(command["payload_path"]).read()
     )

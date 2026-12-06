@@ -1,15 +1,15 @@
 # Quickstart
 
-Our quickstart guide walks you through creating a full Mountaineer project. The end application is simple but fully working and ready for deployment.
+Our quickstart guide walks you through creating a full MountainVue project. The end application is simple but fully working and ready for deployment.
 
-If you want the higher-level reasoning for why Mountaineer is structured this way, see [Philosophy & Tradeoffs](../philosophy).
+If you want the higher-level reasoning for why MountainVue is structured this way, see [Philosophy & Tradeoffs](../philosophy).
 
 ## Getting Started
 
 To get started as quickly as possible, we bundle a project generator that sets up a simple project after a quick Q&A. Make sure you have pipx [installed](https://pipx.pypa.io/stable/installation/).
 
 ```bash
-$ pipx run create-mountaineer-app
+$ pipx run create-mountainvue-app
 
 ? Project name [my-project]: my_webapp
 ? Author [Pierce Freeman <pierce@freeman.vc>] Default
@@ -19,11 +19,11 @@ $ pipx run create-mountaineer-app
 ? Add editor configuration? [vscode] vscode
 ```
 
-Mountaineer projects all follow a similar structure. For more on this, see our deep dive on the structure conventions.
+MountainVue projects all follow a similar structure. For more on this, see our deep dive on the structure conventions.
 
 ## Development
 
-If you're starting a new application from scratch, you'll typically want to create your new database tables. Make sure you have postgres running. We bundle a docker compose file for convenience with `create-mountaineer-app`.
+If you're starting a new application from scratch, you'll typically want to create your new database tables. Make sure you have postgres running. We bundle a docker compose file for convenience with `create-mountainvue-app`.
 
 ```bash
 docker compose up -d
@@ -32,12 +32,12 @@ uv run createdb
 
 Of course you can also use an existing database instance, simply configure it in the `.env` file in the project root.
 
-Mountaineer relies on watching your project for changes and doing progressive compilation. We provide a few CLI commands to help with this.
+MountainVue relies on watching your project for changes and doing progressive compilation. We provide a few CLI commands to help with this.
 
 While doing development work, you'll usually want to preview the frontend and automatically build dependent files. You can do this with:
 
 ```bash
-uv run mountaineer-dev
+uv run mountainvue-dev
 ```
 
 Navigate to http://127.0.0.1:5006 to see your new webapp running.
@@ -45,17 +45,17 @@ Navigate to http://127.0.0.1:5006 to see your new webapp running.
 Or, if you just want to watch the source tree for changes without hosting the server. Watching will allow your frontend to pick up API definitions from your backend controllers:
 
 ```bash
-$ uv run mountaineer-watch
+$ uv run mountainvue-watch
 ```
 
-Both native commands are installed with Mountaineer and discover the project
+Both native commands are installed with MountainVue and discover the project
 automatically.
 
 ## Walkthrough
 
-Below we go through some of the unique aspects of Mountaineer. Let's create a simple Todo list where we can add new items.
+Below we go through some of the unique aspects of MountainVue. Let's create a simple Todo list where we can add new items.
 
-For the purposes of this walkthrough we assume your project is generated with `create-mountaineer-app` and you've skipped MVC stub files. If not, you'll have to delete some of the pre-existing files.
+For the purposes of this walkthrough we assume your project is generated with `create-mountainvue-app` and you've skipped MVC stub files. If not, you'll have to delete some of the pre-existing files.
 
 Let's get started by creating the data models that will persist app state to the database. These definitions are effectively Pydantic schemas that will be bridged to the database via [Iceaxe](https://github.com/piercefreeman/iceaxe).
 
@@ -76,22 +76,22 @@ Update the index file as well:
 from .todo import TodoItem # noqa: F401
 ```
 
-Make sure you have a Postgres database running. We bundle a docker compose file for convenience with `create-mountaineer-app`. Launch it in the background and create the new database tables from these code definitions:
+Make sure you have a Postgres database running. We bundle a docker compose file for convenience with `create-mountainvue-app`. Launch it in the background and create the new database tables from these code definitions:
 
 ```bash
 docker compose up -d
 uv run createdb
-uv run mountaineer-dev
+uv run mountainvue-dev
 ```
 
 Great! At this point we have our database tables created and have a basic server running. We next move to creating a new controller, since this will define which data you can push and pull to your frontend.
 
 ```python title="my_webapp/controllers/home.py"
-from mountaineer import sideeffect, ControllerBase, RenderBase
+from mountainvue import sideeffect, ControllerBase, RenderBase
 
 from fastapi import Request, Depends
 from iceaxe import select, DBConnection
-from iceaxe.mountaineer import DatabaseDependencies
+from iceaxe.mountainvue import DatabaseDependencies
 
 from my_webapp.models.todo import TodoItem
 
@@ -126,7 +126,7 @@ The only three requirements of a controller are setting the:
 - View path
 - Initial data payload
 
-This `render()` function is a core building block of Mountaineer. All Controllers need to have one. It defines all the data that your frontend will need to resolve its view. This particular controller retrieves all Todo items from the database, alongside the user's current IP.
+This `render()` function is a core building block of MountainVue. All Controllers need to have one. It defines all the data that your frontend will need to resolve its view. This particular controller retrieves all Todo items from the database, alongside the user's current IP.
 
 <Note>
     render() functions accepts all parameters that FastAPI endpoints do: paths, query parameters, and dependency injected functions. Right now we're just grabbing the `Request` object to get the client IP.
@@ -134,14 +134,14 @@ This `render()` function is a core building block of Mountaineer. All Controller
 
 Note that the database session is provided via dependency injection, which plug-and-plays with [FastAPI's](https://github.com/tiangolo/fastapi) Depends syntax. The standard library provides two main dependency providers:
 
-- mountaineer.CoreDependencies: helper functions for configurations and general dependency injection
-- mountaineer.database.DatabaseDependencies: helper functions for database lifecycle and management
+- mountainvue.CoreDependencies: helper functions for configurations and general dependency injection
+- mountainvue.database.DatabaseDependencies: helper functions for database lifecycle and management
 
 Now that we've newly created this controller, we wire it up to the application. This registers it for display when you load the homepage.
 
 ```python title="my_webapp/app.py"
-from mountaineer.app import AppController
-from mountaineer.render import LinkAttribute, Metadata
+from mountainvue.app import AppController
+from mountainvue.render import LinkAttribute, Metadata
 
 from my_webapp.config import AppConfig
 from my_webapp.controllers.home import HomeController
@@ -160,7 +160,7 @@ Let's move over to the frontend.
 
 ```vue title="my_webapp/views/app/home/page.vue"
 <script setup lang="ts">
-import { useServer } from "./.mountaineer";
+import { useServer } from "./.mountainvue";
 
 const serverState = useServer();
 </script>
@@ -217,14 +217,14 @@ class HomeController(ControllerBase):
 
 The important part here is the `@sideeffect`. Once you create a new Todo item, the previous state on the frontend is outdated. It will only show the todos before you created a new one. That's not what we want in an interactive app. This decorator indicates that we want the frontend to refresh its data, since after we update the todo list on the server the client state will be newly outdated.
 
-Mountaineer detects the presence of this sideeffect function and analyzes its signature. It then exposes this to the frontend as a normal async function.
+MountainVue detects the presence of this sideeffect function and analyzes its signature. It then exposes this to the frontend as a normal async function.
 
 Replace the page with this interactive version:
 
 ```vue title="my_webapp/views/app/home/page.vue"
 <script setup lang="ts">
 import { ref } from "vue";
-import { useServer } from "./.mountaineer";
+import { useServer } from "./.mountainvue";
 
 const serverState = useServer();
 const newTodo = ref("");
@@ -272,18 +272,18 @@ async function addTodo() {
 
 `useServer()` exposes our `add_todo` function so we can call our backend directly from our frontend. Also notice that we don't have to read or parse the output value of this function to render the new todo item to the list. Since the function is marked as a sideeffect, the frontend will automatically refresh its data after the function is called.
 
-Go ahead and load it in your browser. If you open up your web tools, you can create a new Todo and see POST requests sending data to the backend and receiving the current server state. The actual data updates and merging happens internally by Mountaineer.
+Go ahead and load it in your browser. If you open up your web tools, you can create a new Todo and see POST requests sending data to the backend and receiving the current server state. The actual data updates and merging happens internally by MountainVue.
 
-![Historical network panel showing the todo action request](/mountaineer/media/network_debug.png)
+![Historical network panel showing the todo action request](/mountainvue/media/network_debug.png)
 
-Read `serverState.todos` in a Vue template or, for derived state, inside a `computed()` getter. Mountaineer updates the reactive render fields when a relevant side effect completes, and Vue updates the parts of the view that read those fields.
+Read `serverState.todos` in a Vue template or, for derived state, inside a `computed()` getter. MountainVue updates the reactive render fields when a relevant side effect completes, and Vue updates the parts of the view that read those fields.
 
 You've built an interactive web application without maintaining a separate API contract. Python defines the data and actions, and the generated TypeScript bindings connect them to Vue.
 
 ## What's next?
 
-Great, you're now set up with a new mountaineer project. Here are a few links to go
-deeper on Mountaineer:
+Great, you're now set up with a new mountainvue project. Here are a few links to go
+deeper on MountainVue:
 
 - [Configure your views and layouts](/guides/views)
 - [Add more actions](/guides/actions)

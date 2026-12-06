@@ -14,8 +14,8 @@ use super::{
     CommonArgs, Error, Result,
 };
 use clap::Parser;
-use mountaineer_file_monitor::{ChangeKind, Config as FileMonitorConfig, Monitor as FileMonitor};
-use mountaineer_vite::{DevelopmentConfig as ViteConfig, DevelopmentServer as ViteDevServer};
+use mountainvue_file_monitor::{ChangeKind, Config as FileMonitorConfig, Monitor as FileMonitor};
+use mountainvue_vite::{DevelopmentConfig as ViteConfig, DevelopmentServer as ViteDevServer};
 use std::{
     ffi::OsString,
     net::{IpAddr, Ipv4Addr, SocketAddr},
@@ -28,9 +28,9 @@ use tokio::{net::TcpListener, signal, sync::RwLock, time::Instant};
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "mountaineer-dev",
+    name = "mountainvue-dev",
     version,
-    about = "Mountaineer development server"
+    about = "MountainVue development server"
 )]
 struct DevArgs {
     #[command(flatten)]
@@ -47,7 +47,7 @@ struct DevArgs {
 
 fn parse(args: &[String]) -> std::result::Result<DevArgs, clap::Error> {
     let args =
-        std::iter::once(OsString::from("mountaineer-dev")).chain(args.iter().map(OsString::from));
+        std::iter::once(OsString::from("mountainvue-dev")).chain(args.iter().map(OsString::from));
     DevArgs::try_parse_from(args)
 }
 
@@ -270,7 +270,7 @@ pub(super) async fn run(args: &[String], python: String) -> Result<()> {
     stop_worker?;
     stop_hot_reload?;
     stop_vite?;
-    status(Tone::Muted, "Stopped", "Mountaineer");
+    status(Tone::Muted, "Stopped", "MountainVue");
     Ok(())
 }
 

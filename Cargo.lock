@@ -723,7 +723,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mountaineer"
+name = "mountainvue"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -733,13 +733,13 @@ dependencies = [
  "indicatif",
  "lazy_static",
  "log",
- "mountaineer-file-monitor",
- "mountaineer-hot-reload-discover",
- "mountaineer-hot-reload-fork",
- "mountaineer-hot-reload-pool",
- "mountaineer-ssr",
- "mountaineer-terminal",
- "mountaineer-vite",
+ "mountainvue-file-monitor",
+ "mountainvue-hot-reload-discover",
+ "mountainvue-hot-reload-fork",
+ "mountainvue-hot-reload-pool",
+ "mountainvue-ssr",
+ "mountainvue-terminal",
+ "mountainvue-vite",
  "path-absolutize",
  "pyo3",
  "regex",
@@ -751,7 +751,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mountaineer-file-monitor"
+name = "mountainvue-file-monitor"
 version = "0.1.0"
 dependencies = [
  "notify-debouncer-full",
@@ -760,7 +760,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mountaineer-hot-reload-discover"
+name = "mountainvue-hot-reload-discover"
 version = "0.1.0"
 dependencies = [
  "serde_json",
@@ -770,18 +770,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "mountaineer-hot-reload-fork"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "mountaineer-hot-reload-pool"
+name = "mountainvue-hot-reload-fork"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -792,27 +781,38 @@ dependencies = [
 ]
 
 [[package]]
-name = "mountaineer-ssr"
+name = "mountainvue-hot-reload-pool"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "mountainvue-ssr"
 version = "0.1.0"
 dependencies = [
  "console",
  "deno_core_icudata",
  "libc",
  "log",
- "mountaineer-terminal",
+ "mountainvue-terminal",
  "v8",
  "winapi",
 ]
 
 [[package]]
-name = "mountaineer-terminal"
+name = "mountainvue-terminal"
 version = "0.1.0"
 dependencies = [
  "console",
 ]
 
 [[package]]
-name = "mountaineer-vite"
+name = "mountainvue-vite"
 version = "0.1.0"
 dependencies = [
  "md5",

@@ -5,7 +5,7 @@ from Python controllers. Vite compiles the Vue single-file components and those 
 the server-rendering and browser hydration bundles.
 
 Note that this documentation is mostly intended for core maintainers who are working on the
-Mountaineer codebase, versus on projects that use Mountaineer.
+MountainVue codebase, versus on projects that use MountainVue.
 
 ## Evolution
 
@@ -53,12 +53,12 @@ type (interface vs. enum for instance) so we can compartmentalize the string con
 
 ## Native Development Runtime
 
-`mountaineer-dev` owns the complete development lifecycle in Rust: file
+`mountainvue-dev` owns the complete development lifecycle in Rust: file
 monitoring, Vite, warm Python workers, backend health checks, and traffic
 switching. A replacement backend must become ready before the proxy retires the
 previous generation.
 
-`mountaineer-watch` reuses the same Rust file monitor without starting a web
+`mountainvue-watch` reuses the same Rust file monitor without starting a web
 server. It loads the Python controller only when needed to regenerate the
 managed TypeScript client files.
 

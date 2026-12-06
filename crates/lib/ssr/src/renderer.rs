@@ -278,13 +278,13 @@ impl<'a> Ssr<'a> {
 
     fn render_console_line(console_type: &str, values: &[(String, bool)], color: bool) -> String {
         let level_style = match console_type {
-            "warn" => mountaineer_terminal::warning(),
-            "error" => mountaineer_terminal::error(),
-            _ => mountaineer_terminal::muted(),
+            "warn" => mountainvue_terminal::warning(),
+            "error" => mountainvue_terminal::error(),
+            _ => mountainvue_terminal::muted(),
         };
         let prefix = format!(
             "  {} {}",
-            mountaineer_terminal::info()
+            mountainvue_terminal::info()
                 .force_styling(color)
                 .apply_to("[SSR]"),
             level_style
@@ -295,7 +295,7 @@ impl<'a> Ssr<'a> {
             .iter()
             .map(|(value, structured)| {
                 if color && *structured {
-                    mountaineer_terminal::payload()
+                    mountainvue_terminal::payload()
                         .force_styling(true)
                         .apply_to(value)
                         .to_string()

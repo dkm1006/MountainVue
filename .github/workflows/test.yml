@@ -104,53 +104,6 @@ jobs:
         with:
           jobs: ${{ toJSON(needs) }}
 
-  trigger-docs-sync:
-    runs-on: ubuntu-latest
-    needs: [check]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Check for docs changes
-        id: docs
-        shell: bash
-        run: |
-          before="${{ github.event.before }}"
-          sha="${{ github.sha }}"
-
-          if [[ "$before" =~ ^0+$ ]]; then
-            changed_files="$(git diff-tree --no-commit-id --name-only -r "$sha" -- docs)"
-          else
-            changed_files="$(git diff --name-only "$before" "$sha" -- docs)"
-          fi
-
-          if [ -n "$changed_files" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            printf 'Changed docs files:\n%s\n' "$changed_files"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "No docs changes detected."
-          fi
-
-      - name: Trigger Mountaineer Web docs sync
-        if: steps.docs.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.MOUNTAINEER_WEB_PUSH_TOKEN }}
-        run: |
-          if [ -z "${GH_TOKEN}" ]; then
-            echo "::error::MOUNTAINEER_WEB_PUSH_TOKEN is required to dispatch the Mountaineer Web docs sync workflow."
-            exit 1
-          fi
-
-          gh workflow run sync-mountaineer-docs.yml \
-            --repo piercefreeman/mountaineer-web \
-            --ref main \
-            --field mountaineer_ref="${GITHUB_SHA}" \
-            --field source_run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-
   rust-tests:
     # Test the OS specific rust hooks
     name: rust-tests os=${{ matrix.os }} release=${{ matrix.release || 'latest' }}
@@ -432,8 +385,8 @@ jobs:
         timeout-minutes: 10
         run: make test-lib-integrations
 
-  cma-test:
-    name: CMA Test - py${{ matrix.python-version }}
+  generator-test:
+    name: Project Generator Test - py${{ matrix.python-version }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -447,19 +400,19 @@ jobs:
       - uses: ./.github/actions/setup-python-rust
         with:
           python-version: ${{ matrix.python-version }}
-          cache-prefix: 'cma'
+          cache-prefix: 'generator'
 
       - name: Install dependencies
-        run: make install-deps-create-mountaineer-app
+        run: make install-deps-create-mountainvue-app
 
       - name: Run tests
-        run: make test-create-mountaineer-app
+        run: make test-create-mountainvue-app
 
       - name: Run integration tests
         if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'Full Build')
-        run: make test-create-mountaineer-app-integrations test-args="-vv"
+        run: make test-create-mountainvue-app-integrations test-args="-vv"
 
-  cma-build:
+  generator-build:
     if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' || contains(github.event.pull_request.labels.*.name, 'Full Build')
     strategy:
       fail-fast: false
@@ -503,21 +456,21 @@ jobs:
             source .venv/bin/activate
           fi
           cd ..
-          cd create_mountaineer_app
+          cd create_mountainvue_app
           python ../.github/scripts/update_version.py ${{ github.ref_name }}
 
       - name: Build
         run: |
-          make install-deps-create-mountaineer-app
-          cd create_mountaineer_app && uv build
+          make install-deps-create-mountainvue-app
+          cd create_mountainvue_app && uv build
 
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.os }}-${{ matrix.target }}
-          path: create_mountaineer_app/dist
+          path: create_mountainvue_app/dist
 
-  cma-release:
-    needs: [cma-test, cma-build, release]
+  generator-release:
+    needs: [generator-test, generator-build, release]
     if: "success() && startsWith(github.ref, 'refs/tags/')"
     runs-on: ubuntu-latest
     environment: release

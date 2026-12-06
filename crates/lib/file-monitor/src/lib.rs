@@ -1,4 +1,4 @@
-//! Debounced, classified file changes for Mountaineer development.
+//! Debounced, classified file changes for MountainVue development.
 
 #![warn(missing_docs)]
 
@@ -137,8 +137,8 @@ fn ignored_path(path: &Path) -> bool {
                     Some(
                         ".git"
                             | ".venv"
-                            | ".mountaineer"
-                            | ".mountaineer-vite"
+                            | ".mountainvue"
+                            | ".mountainvue-vite"
                             | "node_modules"
                             | "__pycache__"
                     )

@@ -1,4 +1,4 @@
-//! Typed ownership of Mountaineer's Vite toolchain and process boundary.
+//! Typed ownership of MountainVue's Vite toolchain and process boundary.
 
 #![warn(missing_docs)]
 
@@ -19,7 +19,7 @@ use tokio::{
 };
 
 const FRONTEND_TOOLCHAIN_PACKAGE_JSON: &str = r#"{
-  "name": "mountaineer-frontend-toolchain",
+  "name": "mountainvue-frontend-toolchain",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -62,7 +62,7 @@ pub struct DevelopmentConfig {
     pub base: String,
 }
 
-/// One named Mountaineer page and its ordered layout hierarchy.
+/// One named MountainVue page and its ordered layout hierarchy.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct Entrypoint {
     /// Stable output filename stem.
@@ -117,7 +117,7 @@ pub struct SsrConfig {
 /// Standalone JavaScript produced for embedded-V8 rendering.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CompiledSsr {
-    /// Self-contained script exposing Mountaineer's `SSR` entrypoint object.
+    /// Self-contained script exposing MountainVue's `SSR` entrypoint object.
     pub script: String,
 
     /// Source map emitted beside the script.
@@ -435,17 +435,17 @@ async fn run_build(
 
 fn write_config(directory: &TempDir, config: Config<'_>) -> Result<()> {
     fs::write(
-        directory.path().join("mountaineer-entrypoints.mjs"),
+        directory.path().join("mountainvue-entrypoints.mjs"),
         ENTRYPOINTS,
     )?;
     fs::write(
-        directory.path().join("mountaineer-use-client.mjs"),
+        directory.path().join("mountainvue-use-client.mjs"),
         USE_CLIENT,
     )?;
     fs::write(
-        directory.path().join("mountaineer-vite.config.mjs"),
+        directory.path().join("mountainvue-vite.config.mjs"),
         format!(
-            "const mountaineer = {};\n{VITE_CONFIG}",
+            "const mountainvue = {};\n{VITE_CONFIG}",
             serde_json::to_string(&config)?
         ),
     )?;
@@ -475,7 +475,7 @@ fn vite_command(
             "--config",
             directory
                 .path()
-                .join("mountaineer-vite.config.mjs")
+                .join("mountainvue-vite.config.mjs")
                 .to_string_lossy()
                 .as_ref(),
         ])
@@ -585,7 +585,7 @@ fn prepare_output_dir(frontend_root: &Path, output_dir: PathBuf) -> Result<PathB
 }
 
 fn frontend_toolchain_cache_dir() -> Result<PathBuf> {
-    let base = if let Some(path) = env::var_os("MOUNTAINEER_CACHE_DIR") {
+    let base = if let Some(path) = env::var_os("MOUNTAINVUE_CACHE_DIR") {
         PathBuf::from(path)
     } else if cfg!(windows) {
         env::var_os("LOCALAPPDATA")
@@ -607,7 +607,7 @@ fn frontend_toolchain_cache_dir() -> Result<PathBuf> {
         "{:x}",
         md5::compute(FRONTEND_TOOLCHAIN_PACKAGE_JSON.as_bytes())
     );
-    Ok(base.join("mountaineer").join(format!(
+    Ok(base.join("mountainvue").join(format!(
         "frontend-{}-{}-{digest}",
         env::consts::OS,
         env::consts::ARCH

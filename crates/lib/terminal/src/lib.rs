@@ -1,4 +1,4 @@
-//! Shared terminal styles for Mountaineer's Rust components.
+//! Shared terminal styles for MountainVue's Rust components.
 
 #![warn(missing_docs)]
 

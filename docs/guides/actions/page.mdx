@@ -47,7 +47,7 @@ def increment_count(self) -> CustomDataModel:
 
 Keyword arguments can be chained as you expect to customize the sideeffect behavior.
 
-Call a side effect through the reactive object returned by the generated `useServer()` composable. Mountaineer merges new render data into that object, so keep reading fields as `serverState.current_count` rather than destructuring them.
+Call a side effect through the reactive object returned by the generated `useServer()` composable. MountainVue merges new render data into that object, so keep reading fields as `serverState.current_count` rather than destructuring them.
 
 ```typescript
 const response = await serverState.increment_count({
@@ -71,7 +71,7 @@ Render functions sometimes have heavy logic overhead: they need to fetch multipl
 
 Passing a `reload` filter to `sideeffect` prevents this redundant data from being sent to the frontend. But this feature only saves bandwidth; it doesn't actually prevent the server from doing the computation in the first place. This is where the `experimental_render_reload` comes in.
 
-When this flag is set to `True`, Mountaineer will inspect the AST ([Abstract Syntax Tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree)) of your render function. It creates a new synthetic render function that only does the computation required to calculate the `reload` parameters. If some intensive compute isn't required for your sideeffect, it will be ignored.
+When this flag is set to `True`, MountainVue will inspect the AST ([Abstract Syntax Tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree)) of your render function. It creates a new synthetic render function that only does the computation required to calculate the `reload` parameters. If some intensive compute isn't required for your sideeffect, it will be ignored.
 
 We compile this function into the Python runtime so it runs with the same performance as if you had implemented an alternative `render()` function yourself. Depending on your full render function complexity, this can lead to significant performance improvements.
 
@@ -143,11 +143,11 @@ console.log(response.passthrough);
 
 Streaming responses are a useful paradigm in webapp design, and increasingly utilized to provide realtime Server->Client data for use in user notifications, CI feedback, and model inference.
 
-Mountaineer supports these natively on the server and client side. Simply decorate your response_model with a `typing.AsyncIterator` annotation and implement an async generator like you normally do:
+MountainVue supports these natively on the server and client side. Simply decorate your response_model with a `typing.AsyncIterator` annotation and implement an async generator like you normally do:
 
 ```python
 from typing import AsyncIterator
-from mountaineer import passthrough, ControllerBase
+from mountainvue import passthrough, ControllerBase
 from pydantic import BaseModel
 
 class MyMetadata(BaseModel):
@@ -170,7 +170,7 @@ Use Vue's `onMounted()` to start the stream in the browser. Each response follow
 ```vue title="views/app/metadata/page.vue"
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { useServer } from "./.mountaineer";
+import { useServer } from "./.mountainvue";
 
 const serverState = useServer();
 const currentState = ref(-1);
@@ -203,7 +203,7 @@ We also support both sync and async functions. Sync functions will be spawned in
 A common sideeffect pattern might look like this:
 
 ```python
-from mountaineer import ControllerBase, Depends
+from mountainvue import ControllerBase, Depends
 from my_website.models import User
 from my_website.deps import get_current_user
 

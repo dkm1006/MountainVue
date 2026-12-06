@@ -1,6 +1,6 @@
 use log::debug;
-use mountaineer_ssr::Error as SsrError;
-use mountaineer_vite::{
+use mountainvue_ssr::Error as SsrError;
+use mountainvue_vite::{
     Entrypoint, ProductionConfig as FrontendProductionConfig, SsrConfig as FrontendSsrConfig,
 };
 use pyo3::exceptions::{PyConnectionAbortedError, PyRuntimeError, PySystemExit, PyValueError};
@@ -19,7 +19,7 @@ extern crate lazy_static;
 
 // Export mainly for use in benchmarks
 pub use lexers::strip_js_comments;
-pub use mountaineer_ssr::Ssr;
+pub use mountainvue_ssr::Ssr;
 pub use source_map::{
     make_source_map_paths_absolute, update_source_map_path, MapMetadata, SourceMapParser,
     VLQDecoder,
@@ -44,7 +44,7 @@ fn run_cli(program: &str, command: impl Future<Output = cli::Result<()>>) -> PyR
 #[pyfunction]
 fn run_dev(py: Python<'_>, args: Vec<String>) -> PyResult<()> {
     run_cli(
-        "mountaineer-dev",
+        "mountainvue-dev",
         cli::run_development(&args, python_executable(py)?),
     )
 }
@@ -52,7 +52,7 @@ fn run_dev(py: Python<'_>, args: Vec<String>) -> PyResult<()> {
 #[pyfunction]
 fn run_prod(py: Python<'_>, args: Vec<String>) -> PyResult<()> {
     run_cli(
-        "mountaineer-prod",
+        "mountainvue-prod",
         cli::run_production(&args, python_executable(py)?),
     )
 }
@@ -60,7 +60,7 @@ fn run_prod(py: Python<'_>, args: Vec<String>) -> PyResult<()> {
 #[pyfunction]
 fn run_watch(py: Python<'_>, args: Vec<String>) -> PyResult<()> {
     run_cli(
-        "mountaineer-watch",
+        "mountainvue-watch",
         cli::run_watch(&args, python_executable(py)?),
     )
 }
@@ -81,7 +81,7 @@ fn build_frontend(
     let runtime = tokio::runtime::Runtime::new()
         .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
     runtime
-        .block_on(mountaineer_vite::build_production(
+        .block_on(mountainvue_vite::build_production(
             FrontendProductionConfig {
                 frontend_root: frontend_root.into(),
                 client_output_dir: client_output_dir.into(),
@@ -108,7 +108,7 @@ fn compile_frontend_ssr(
     let runtime = tokio::runtime::Runtime::new()
         .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
     let compiled = runtime
-        .block_on(mountaineer_vite::compile_ssr(FrontendSsrConfig {
+        .block_on(mountainvue_vite::compile_ssr(FrontendSsrConfig {
             frontend_root: frontend_root.into(),
             views: views.into_iter().map(Into::into).collect(),
         }))
@@ -116,14 +116,14 @@ fn compile_frontend_ssr(
     Ok((compiled.script, compiled.source_map))
 }
 
-/// Generate managed TypeScript client files from a Mountaineer envelope.
+/// Generate managed TypeScript client files from a MountainVue envelope.
 #[pyfunction]
 fn build_client(payload: String) -> PyResult<()> {
     client_builder::build(&payload).map_err(|error| PyRuntimeError::new_err(error.to_string()))
 }
 
 #[pymodule]
-fn mountaineer(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
+fn mountainvue(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     // Initialize our logger with environment-based configuration
     logging::init_logger();
 
@@ -157,7 +157,7 @@ fn mountaineer(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
 
         let hard_timeout =
             (hard_timeout > 0).then(|| std::time::Duration::from_millis(hard_timeout));
-        let result_value = mountaineer_ssr::render(js_string, hard_timeout);
+        let result_value = mountainvue_ssr::render(js_string, hard_timeout);
 
         match result_value {
             Ok(result) => {

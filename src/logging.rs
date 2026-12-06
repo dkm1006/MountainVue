@@ -1,6 +1,6 @@
 use env_logger::Builder;
 use log::LevelFilter;
-use mountaineer_terminal as terminal;
+use mountainvue_terminal as terminal;
 use std::env;
 use std::sync::Mutex;
 
@@ -16,8 +16,8 @@ pub fn init_logger() {
 
     let mut builder = Builder::from_default_env();
 
-    // Check if MOUNTAINEER_LOG_LEVEL is set
-    match env::var("MOUNTAINEER_LOG_LEVEL") {
+    // Check if MOUNTAINVUE_LOG_LEVEL is set
+    match env::var("MOUNTAINVUE_LOG_LEVEL") {
         Ok(level) => {
             // Parse the level from the environment variable
             let log_level = match level.to_uppercase().as_str() {
@@ -36,12 +36,12 @@ pub fn init_logger() {
                     LevelFilter::Warn
                 }
             };
-            // Set filter for just the mountaineer crate
-            builder.filter(Some("mountaineer"), log_level);
+            // Set filter for just the mountainvue crate
+            builder.filter(Some("mountainvue"), log_level);
         }
         Err(_) => {
-            // Default to warn level if MOUNTAINEER_LOG_LEVEL is not set
-            builder.filter(Some("mountaineer"), LevelFilter::Warn);
+            // Default to warn level if MOUNTAINVUE_LOG_LEVEL is not set
+            builder.filter(Some("mountainvue"), LevelFilter::Warn);
         }
     }
 

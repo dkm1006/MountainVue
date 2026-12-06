@@ -5,16 +5,16 @@ use super::{
     CommonArgs, Result,
 };
 use clap::Parser;
-use mountaineer_file_monitor::{ChangeKind, Config as FileMonitorConfig, Monitor as FileMonitor};
+use mountainvue_file_monitor::{ChangeKind, Config as FileMonitorConfig, Monitor as FileMonitor};
 use std::{ffi::OsString, process::Stdio, time::Duration};
 use tempfile::TempDir;
 use tokio::{process::Command, signal, time::Instant};
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "mountaineer-watch",
+    name = "mountainvue-watch",
     version,
-    about = "Regenerate Mountaineer client types when Python sources change"
+    about = "Regenerate MountainVue client types when Python sources change"
 )]
 struct WatchArgs {
     #[command(flatten)]
@@ -27,7 +27,7 @@ struct WatchArgs {
 
 fn parse(args: &[String]) -> std::result::Result<WatchArgs, clap::Error> {
     let args =
-        std::iter::once(OsString::from("mountaineer-watch")).chain(args.iter().map(OsString::from));
+        std::iter::once(OsString::from("mountainvue-watch")).chain(args.iter().map(OsString::from));
     WatchArgs::try_parse_from(args)
 }
 
@@ -86,7 +86,7 @@ pub(super) async fn run(args: &[String], python: String) -> Result<()> {
         }
     }
 
-    status(Tone::Muted, "Stopped", "Mountaineer");
+    status(Tone::Muted, "Stopped", "MountainVue");
     Ok(())
 }
 
@@ -103,7 +103,7 @@ async fn regenerate(config: &LaunchConfig, payload_dir: &TempDir, generation: u6
     );
     let payload_path = write_payload(payload_dir, &payload)?;
     let status = Command::new(&config.python)
-        .args(["-m", "mountaineer.runtime_cli", "build-generated"])
+        .args(["-m", "mountainvue.runtime_cli", "build-generated"])
         .arg(payload_path)
         .current_dir(&config.project_root)
         .stdin(Stdio::null())

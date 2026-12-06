@@ -1,10 +1,10 @@
 # Layout Organization
 
-Mountaineer finds `layout.vue` files by walking up from each page's directory. Each layout renders the next layout or page through its default `<slot />`.
+MountainVue finds `layout.vue` files by walking up from each page's directory. Each layout renders the next layout or page through its default `<slot />`.
 
 ## Default Layout Structure
 
-By default, Mountaineer uses a cascading layout system where layouts apply to all pages in their directory and subdirectories:
+By default, MountainVue uses a cascading layout system where layouts apply to all pages in their directory and subdirectories:
 
 ```
 views/
@@ -67,6 +67,6 @@ views/
 
 ## Implementation Details
 
-When Mountaineer encounters a folder name wrapped in parentheses like `(root)`, it treats it as a layout group. The parentheses in the folder name are just a convention to indicate that this folder is used for layout organization and doesn't affect the actual URL routing.
+When MountainVue encounters a folder name wrapped in parentheses like `(root)`, it treats it as a layout group. The parentheses in the folder name are just a convention to indicate that this folder is used for layout organization and doesn't affect the actual URL routing.
 
 This approach gives you the flexibility to organize your layouts in a way that matches your application's structure while maintaining clean separation between different sections.

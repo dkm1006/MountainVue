@@ -185,7 +185,7 @@ mod tests {
     #[tokio::test]
     async fn import_errors_are_reported_on_stdout() {
         let project = tempfile::tempdir().unwrap();
-        let package = project.path().join("mountaineer");
+        let package = project.path().join("mountainvue");
         fs::create_dir(&package).unwrap();
         fs::write(package.join("__init__.py"), "").unwrap();
         fs::write(

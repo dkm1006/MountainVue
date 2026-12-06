@@ -15,7 +15,7 @@ use tokio::{
     time::{sleep, Instant},
 };
 
-pub(super) const VITE_PROXY_PREFIX: &str = "/__mountaineer__/";
+pub(super) const VITE_PROXY_PREFIX: &str = "/__mountainvue__/";
 
 pub(super) async fn wait_until_ready(address: SocketAddr, wait: Duration) -> Result<()> {
     let deadline = Instant::now() + wait;

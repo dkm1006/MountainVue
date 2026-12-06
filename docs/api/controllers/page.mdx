@@ -1,28 +1,28 @@
 # Controllers
 
-Controllers are the heart of Mountaineer. They are the Python classes that define the logic for your views, layouts, and apps. They are responsible for rendering the view, handling side effects, and managing the state of your application.
+Controllers are the heart of MountainVue. They are the Python classes that define the logic for your views, layouts, and apps. They are responsible for rendering the view, handling side effects, and managing the state of your application.
 
 ## View Controller
 
-::: mountaineer.controller.ControllerBase
+::: mountainvue.controller.ControllerBase
 
 ---
 
 ## Layout Controller
 
-::: mountaineer.controller_layout.LayoutControllerBase
+::: mountainvue.controller_layout.LayoutControllerBase
 
 ---
 
 ## App Controller
 
-::: mountaineer.app.AppController
+::: mountainvue.app.AppController
 
 ---
 
 ## Render
 
-::: mountaineer.render.RenderBase
+::: mountainvue.render.RenderBase
 
 ---
 
@@ -36,42 +36,42 @@ We have passthrough classes for all the common tags
 so they align to what's outputted in HTML. These are defined and referenced below as `ScriptAttribute`, `LinkAttribute`, `MetaAttribute`, etc.
 We also provide some convenient shortcuts for more complicated, common meta tags.
 
-::: mountaineer.render.Metadata
+::: mountainvue.render.Metadata
 
 ---
 
-::: mountaineer.render.ScriptAttribute
+::: mountainvue.render.ScriptAttribute
 
 ---
 
-::: mountaineer.render.LinkAttribute
+::: mountainvue.render.LinkAttribute
 
 ---
 
-::: mountaineer.render.MetaAttribute
+::: mountainvue.render.MetaAttribute
 
 ---
 
-::: mountaineer.render.ViewportMeta
+::: mountainvue.render.ViewportMeta
 
 ---
 
-::: mountaineer.render.ThemeColorMeta
+::: mountainvue.render.ThemeColorMeta
 
 ---
 
 # SSR
 
-Every page on Mountaineer is server-side rendered by default. Most SSR logic is handled in our embedded Rust layer. In Rust we spin up a V8 isolate, handle logging, catch and process exceptions, etc. This page only covers the client functions that are exposed to Python.
+Every page on MountainVue is server-side rendered by default. Most SSR logic is handled in our embedded Rust layer. In Rust we spin up a V8 isolate, handle logging, catch and process exceptions, etc. This page only covers the client functions that are exposed to Python.
 
-::: mountaineer.ssr.render_ssr
+::: mountainvue.ssr.render_ssr
 
 ---
 
-::: mountaineer.ssr.V8RuntimeError
+::: mountainvue.ssr.V8RuntimeError
 
 ---
 
 ## Source Maps
 
-::: mountaineer.source_maps.SourceMapParser
+::: mountainvue.source_maps.SourceMapParser

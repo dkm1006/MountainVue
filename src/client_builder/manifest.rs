@@ -9,7 +9,7 @@ use std::{
 #[derive(Deserialize)]
 pub(super) struct Envelope {
     schema_version: u8,
-    pub(super) mountaineer_version: String,
+    pub(super) mountainvue_version: String,
     pub(super) global_root: PathBuf,
     pub(super) components: Vec<SchemaComponent>,
     pub(super) controllers: Vec<Controller>,
@@ -77,8 +77,8 @@ pub(super) struct Schema {
     pub(super) additional_properties: Option<Box<Schema>>,
     #[serde(rename = "uniqueItems", default)]
     pub(super) unique_items: bool,
-    #[serde(rename = "x-mountaineer-key")]
-    pub(super) mountaineer_key: Option<Box<Schema>>,
+    #[serde(rename = "x-mountainvue-key")]
+    pub(super) mountainvue_key: Option<Box<Schema>>,
 }
 
 #[derive(Deserialize)]
@@ -141,7 +141,7 @@ impl Envelope {
         let envelope: Self = serde_json::from_str(payload)?;
         if envelope.schema_version != 1 {
             return Err(format!(
-                "Unsupported Mountaineer envelope version {}",
+                "Unsupported MountainVue envelope version {}",
                 envelope.schema_version
             )
             .into());
@@ -377,7 +377,7 @@ fn validate_schema(schema: &Schema, components: &HashMap<&str, &SchemaComponent>
     for child in [
         schema.items.as_deref(),
         schema.additional_properties.as_deref(),
-        schema.mountaineer_key.as_deref(),
+        schema.mountainvue_key.as_deref(),
     ]
     .into_iter()
     .flatten()

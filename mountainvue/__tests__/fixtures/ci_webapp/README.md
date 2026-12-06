@@ -1,0 +1,18 @@
+# ci-webapp
+
+An example webapp, built with mountainvue. This is intended for use by CI only, to test various edge cases that are more easily served by a fully functioning webapp.
+
+## Getting Started
+
+We link to the local version of mountainvue in `pyproject.toml`. On the first install it should fetch dependencies with `uv` and then build the Rust components with `maturin`.
+
+```bash
+uv sync
+(cd my_website/views && npm install)
+
+uv run runserver
+```
+
+If you're doing concurrent development in the main mountainvue codebase, you will have to manually restart the `runserver` command. Python changes in the main mountainvue package will be picked up - but you'll have to rebuild the rust artifacts with maturin. See the main README for instructions on how to do this.
+
+Changes in the my_website codebase should be automatically picked up.

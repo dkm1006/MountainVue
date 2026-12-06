@@ -42,7 +42,7 @@ def test_format_cargo_version(input_version, expected):
 def test_update_version_rust(tmp_path: Path):
     cargo_text = """
         [package]
-        name = "mountaineer"
+        name = "mountainvue"
         # Bumped automatically by CI on a release
         version = "0.1.0"
         edition = "2021"
@@ -60,7 +60,7 @@ def test_update_version_rust(tmp_path: Path):
 
     assert toml.loads(cargo_path.read_text()) == {
         "package": {
-            "name": "mountaineer",
+            "name": "mountainvue",
             "version": "0.2.0",
             "edition": "2021",
         },
@@ -90,7 +90,7 @@ def test_format_python_version(input_version, expected):
 def test_update_version_python(tmp_path: Path):
     pyproject_text = """
         [project]
-        name = "mountaineer"
+        name = "mountainvue"
         version = "0.1.0"
         description = ""
         readme = "README.md"
@@ -108,7 +108,7 @@ def test_update_version_python(tmp_path: Path):
 
     assert toml.loads(pyproject_path.read_text()) == {
         "project": {
-            "name": "mountaineer",
+            "name": "mountainvue",
             "version": "0.2.0",
             "description": "",
             "readme": "README.md",
@@ -123,7 +123,7 @@ def test_update_version_python(tmp_path: Path):
 def test_update_version_python_only_project(tmp_path: Path):
     pyproject_text = """
         [project]
-        name = "mountaineer"
+        name = "mountainvue"
         version = "0.1.0"
         description = ""
         """
@@ -136,7 +136,7 @@ def test_update_version_python_only_project(tmp_path: Path):
 
     assert toml.loads(pyproject_path.read_text()) == {
         "project": {
-            "name": "mountaineer",
+            "name": "mountainvue",
             "version": "0.2.0",
             "description": "",
         },

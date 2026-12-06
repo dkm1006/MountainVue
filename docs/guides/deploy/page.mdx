@@ -1,6 +1,6 @@
 # Deploy
 
-You can deploy your Mountaineer project using whatever container technology you'd like, on whatever hosting provider you'd like. Most hosts at this point mandate or highly encourage containerization of your dependencies with Docker - so we start there.
+You can deploy your MountainVue project using whatever container technology you'd like, on whatever hosting provider you'd like. Most hosts at this point mandate or highly encourage containerization of your dependencies with Docker - so we start there.
 
 This page contains a reasonable default configuration to get you started. We make heavy use of multi-stage builds to cache dependencies and minimize the size of your final image that your webservers will have to pull down.
 
@@ -10,7 +10,7 @@ First, add the following to your `.dockerignore` file. This will prevent Docker 
 
 ```
 **/node_modules
-**/.mountaineer
+**/.mountainvue
 ```
 
 ### Image 1: Frontend Dependencies
@@ -36,7 +36,7 @@ FROM --platform=linux/amd64 python:3.14-slim-bookworm AS builder
 
 WORKDIR /app
 
-# Node.js runs Vite while Mountaineer builds the browser and SSR artifacts.
+# Node.js runs Vite while MountainVue builds the browser and SSR artifacts.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends nodejs curl \
     && rm -rf /var/lib/apt/lists/*
@@ -88,7 +88,7 @@ CMD ["uvicorn", "{my_webapp}.main:app", "--host", "0.0.0.0", "--port", "3000"]
 
 The final image does not include Node.js or Vite. Production serves Vite's
 browser artifacts as static files and executes its self-contained SSR artifacts
-inside Mountaineer's embedded V8 runtime.
+inside MountainVue's embedded V8 runtime.
 
 ## Local Testing
 

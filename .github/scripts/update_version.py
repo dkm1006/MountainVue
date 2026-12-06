@@ -1,5 +1,5 @@
 """
-Update the version for the regular Mountaineer rust project.
+Update the version for the regular MountainVue rust project.
 
 """
 

@@ -319,7 +319,7 @@ mod tests {
     #[tokio::test]
     async fn import_error_preserves_running_backend_and_allows_recovery() {
         let project = tempfile::tempdir().unwrap();
-        let package = project.path().join("mountaineer");
+        let package = project.path().join("mountainvue");
         fs::create_dir(&package).unwrap();
         fs::write(package.join("__init__.py"), "").unwrap();
         fs::write(

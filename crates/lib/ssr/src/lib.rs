@@ -1,4 +1,4 @@
-//! Embedded-V8 server-side rendering for Mountaineer.
+//! Embedded-V8 server-side rendering for MountainVue.
 
 #![warn(missing_docs)]
 

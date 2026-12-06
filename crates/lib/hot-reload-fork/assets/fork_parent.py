@@ -1,4 +1,4 @@
-"""Run the Unix fork parent used by ``mountaineer-hot-reload-fork``.
+"""Run the Unix fork parent used by ``mountainvue-hot-reload-fork``.
 
 Invocation::
 
@@ -79,7 +79,7 @@ try:
                 signal.signal(signal.SIGTERM, signal.SIG_DFL)
                 signal.signal(signal.SIGINT, signal.SIG_DFL)
                 try:
-                    from mountaineer.runtime import RuntimePayload, serve_runtime
+                    from mountainvue.runtime import RuntimePayload, serve_runtime
 
                     payload = RuntimePayload.model_validate_json(
                         open(command["payload_path"]).read()

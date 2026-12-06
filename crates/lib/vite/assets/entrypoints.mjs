@@ -1,10 +1,10 @@
-const ENTRY_PREFIX = "virtual:mountaineer-entry:";
+const ENTRY_PREFIX = "virtual:mountainvue-entry:";
 const RESOLVED_ENTRY_PREFIX = `\0${ENTRY_PREFIX}`;
 // Dev hydration cannot `import("@id/vue")` directly: Vue is aliased to an
 // absolute file, so bare-id URL requests bypass the dep optimizer and answer
 // 504 Outdated Optimize Dep. Routing the imports through a virtual module lets
 // import-analysis rewrite them to the optimized deps with the current hash.
-const DEV_RUNTIME_ID = "virtual:mountaineer-dev-runtime";
+const DEV_RUNTIME_ID = "virtual:mountainvue-dev-runtime";
 const RESOLVED_DEV_RUNTIME_ID = `\0${DEV_RUNTIME_ID}`;
 
 export function entrypointInputs(entrypoints) {
@@ -16,9 +16,9 @@ export function entrypointInputs(entrypoints) {
   );
 }
 
-export function mountaineerEntrypoints(entrypoints, target) {
+export function mountainvueEntrypoints(entrypoints, target) {
   return {
-    name: "mountaineer:entrypoints",
+    name: "mountainvue:entrypoints",
     enforce: "pre",
     resolveId(source) {
       if (source.startsWith(ENTRY_PREFIX) || source === DEV_RUNTIME_ID) {
@@ -35,7 +35,7 @@ export function mountaineerEntrypoints(entrypoints, target) {
       const index = Number(id.slice(RESOLVED_ENTRY_PREFIX.length));
       const entrypoint = entrypoints[index];
       if (!entrypoint) {
-        throw new Error(`Unknown Mountaineer entrypoint ${id}`);
+        throw new Error(`Unknown MountainVue entrypoint ${id}`);
       }
       return target === "ssr"
         ? ssrSource(entrypoint.views)
@@ -94,7 +94,7 @@ const createApp = () => {
 function hydrateSource() {
   return `
 const root = document.getElementById("root");
-if (!root) throw new Error("Mountaineer root element is missing");
+if (!root) throw new Error("MountainVue root element is missing");
 createApp().mount(root);
 `;
 }

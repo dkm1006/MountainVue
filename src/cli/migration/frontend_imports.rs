@@ -8,8 +8,8 @@ use std::{
 
 const IGNORED_DIRECTORIES: &[&str] = &[
     ".git",
-    ".mountaineer",
-    ".mountaineer-vite",
+    ".mountainvue",
+    ".mountainvue-vite",
     ".venv",
     "__pycache__",
     "node_modules",
@@ -23,7 +23,7 @@ impl Migration for FrontendImportMigration {
     }
 
     fn description(&self) -> &'static str {
-        "replace \"./_server\" with \"./.mountaineer\""
+        "replace \"./_server\" with \"./.mountainvue\""
     }
 
     fn scan(&self, root: &Path) -> Result<Vec<PathBuf>> {
@@ -63,7 +63,7 @@ impl Migration for FrontendImportMigration {
             fs::write(
                 path,
                 pattern
-                    .replace_all(&source, "${prefix}${quote}./.mountaineer${suffix}${quote}")
+                    .replace_all(&source, "${prefix}${quote}./.mountainvue${suffix}${quote}")
                     .as_bytes(),
             )?;
         }
@@ -116,9 +116,9 @@ const plainString = "./_server";
         assert_eq!(
             fs::read_to_string(page).unwrap(),
             r#"<script lang="ts">
-import { useServer } from "./.mountaineer";
-export { Model } from './.mountaineer/models';
-const lazy = import("./.mountaineer/lazy");
+import { useServer } from "./.mountainvue";
+export { Model } from './.mountainvue/models';
+const lazy = import("./.mountainvue/lazy");
 const plainString = "./_server";
 </script>
 "#

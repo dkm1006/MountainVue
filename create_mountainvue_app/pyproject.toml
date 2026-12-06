@@ -1,0 +1,62 @@
+[project]
+name = "create-mountainvue-app"
+version = "0.1.0"
+description = "Easily get started with a new MountainVue project."
+authors = [{ name = "Pierce Freeman", email = "pierce@freeman.vc" }]
+readme = "README.md"
+requires-python = ">=3.10,<3.15"
+dependencies = [
+    "click>=8.1.8",
+    "jinja2>=3.1.6",
+    "pydantic>=2.10.6",
+    "questionary>=2.1.0",
+    "rich>=13.7.1,<14.0.0",
+    "toml>=0.10.2",
+]
+
+
+[project.urls]
+Repository = "https://github.com/dkm1006/MountainVue"
+Upstream = "https://github.com/piercefreeman/mountaineer"
+
+[project.scripts]
+create-mountainvue-app = 'create_mountainvue_app.cli:main'
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.force-include]
+"create_mountainvue_app/templates/project/.dockerignore" = "create_mountainvue_app/templates/project/.dockerignore"
+
+[dependency-groups]
+dev = [
+    "psycopg[binary]>=3.2.6",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=0.25.3",
+    "pytest-xdist>=3.6.1",
+    "requests>=2.32.3",
+    "ruff>=0.10.0",
+    "toml>=0.10.2",
+    "ty>=0.0.26",
+    "types-psycopg2>=2.9.21.20250121",
+    "types-requests>=2.32.0.20250306",
+    "types-toml>=0.10.8.20240310",
+]
+
+[tool.ty.src]
+include = ["create_mountainvue_app"]
+exclude = ["**/templates/**"]
+
+[tool.ruff]
+exclude = ["**/templates/**"]
+
+[tool.ruff.lint]
+# Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`)  codes by default.
+# Disable print statements
+select = ["E4", "E7", "E9", "F", "I001", "T201"]
+
+[tool.pytest.ini_options]
+markers = ["integration_tests: run longer-running integration tests"]
+# Default pytest runs shouldn't execute the integration tests
+addopts = "-m 'not integration_tests' --ignore=create_mountainvue_app/templates"

@@ -10,9 +10,9 @@ use tokio::{process::Command, signal};
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "mountaineer-prod",
+    name = "mountainvue-prod",
     version,
-    about = "Mountaineer production server"
+    about = "MountainVue production server"
 )]
 struct ProdArgs {
     #[command(flatten)]
@@ -21,7 +21,7 @@ struct ProdArgs {
 
 fn parse(args: &[String]) -> std::result::Result<ProdArgs, clap::Error> {
     let args =
-        std::iter::once(OsString::from("mountaineer-prod")).chain(args.iter().map(OsString::from));
+        std::iter::once(OsString::from("mountainvue-prod")).chain(args.iter().map(OsString::from));
     ProdArgs::try_parse_from(args)
 }
 
@@ -49,7 +49,7 @@ pub(super) async fn run(args: &[String], python: String) -> Result<()> {
     );
 
     let mut child = Command::new(&config.python)
-        .args(["-m", "mountaineer.runtime_cli", "serve"])
+        .args(["-m", "mountainvue.runtime_cli", "serve"])
         .arg(payload_path)
         .current_dir(&config.project_root)
         .stdin(Stdio::inherit())

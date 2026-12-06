@@ -4,7 +4,7 @@
 **Beta API Notice**: The plugin system is currently in beta. While functional and actively used, the API may change in future versions as we gather feedback and improve the developer experience.
 </Note>
 
-Mountaineer plugins are essentially **reusable Mountaineer projects** that can be shared across different applications. They encapsulate controllers, views, models, and frontend components into a distributable package that can be easily integrated into any Mountaineer application.
+MountainVue plugins are essentially **reusable MountainVue projects** that can be shared across different applications. They encapsulate controllers, views, models, and frontend components into a distributable package that can be easily integrated into any MountainVue application.
 
 Think of plugins as mini-applications with their own:
 - **Controllers** - Backend logic and API endpoints
@@ -25,7 +25,7 @@ We maintain open source plugins for the features every app rebuilds. Other ecosy
 | [Billing](/guides/plugins/billing) | Stripe subscriptions, metered usage, webhooks, checkout |
 | [Cloud](/guides/plugins/cloud) | File storage and email across AWS, Cloudflare, DigitalOcean, and Resend |
 
-Each plugin follows the same Mountaineer conventions: config mixins you inherit in your `AppConfig`, model mixins you subclass into concrete tables, and dependency injection through `Depends`. They also compose. A common production setup uses all three, with one `User` table carrying both auth and billing state:
+Each plugin follows the same MountainVue conventions: config mixins you inherit in your `AppConfig`, model mixins you subclass into concrete tables, and dependency injection through `Depends`. They also compose. A common production setup uses all three, with one `User` table carrying both auth and billing state:
 
 ```python title="models/user.py"
 from iceaxe import TableBase
@@ -40,7 +40,7 @@ The rest of this guide covers how the plugin system itself works, and how to bui
 
 ## Motivating Examples
 
-Here are some compelling use cases for Mountaineer plugins:
+Here are some compelling use cases for MountainVue plugins:
 
 ### 1. **Development Tools & Debugging**
 - **Exception handlers** with beautiful stack traces (like `mountaineer-exceptions`)
@@ -93,8 +93,8 @@ your-plugin/
 │       │   ├── layout.vue           # Layout with a default slot
 │       │   └── main/
 │       │       ├── page.vue         # Main plugin page
-│       │       └── .mountaineer/    # Generated client bindings
-│       └── .mountaineer/static/     # Compiled assets
+│       │       └── .mountainvue/    # Generated client bindings
+│       └── .mountainvue/static/     # Compiled assets
 └── README.md
 ```
 
@@ -102,11 +102,11 @@ your-plugin/
 
 ### 1. **Plugin Definition File**
 
-Every plugin must have a `plugin.py` file that defines a `MountaineerPlugin` instance:
+Every plugin must have a `plugin.py` file that defines a `MountainVuePlugin` instance:
 
 ```python title="your_plugin/plugin.py"
 from fastapi import APIRouter
-from mountaineer.plugin import MountaineerPlugin
+from mountainvue.plugin import MountainVuePlugin
 
 from your_plugin.controllers.main_controller import MainController
 from your_plugin.views import get_core_view_path
@@ -117,7 +117,7 @@ router = APIRouter()
 def healthcheck():
     return {"status": "ok"}
 
-plugin = MountaineerPlugin(
+plugin = MountainVuePlugin(
     name="your-plugin-name",
     controllers=[MainController],
     view_root=get_core_view_path(""),
@@ -130,7 +130,7 @@ plugin = MountaineerPlugin(
 
 **Optional fields:**
 - `controllers`: List of controller classes to register
-- `view_root`: Path to the plugin's view directory. Required when plugin controllers use relative `view_path` values. If every controller already uses a `ManagedViewPath` under one shared root, Mountaineer can infer it.
+- `view_root`: Path to the plugin's view directory. Required when plugin controllers use relative `view_path` values. If every controller already uses a `ManagedViewPath` under one shared root, MountainVue can infer it.
 - `router`: Optional FastAPI `APIRouter` for plugin-owned API endpoints that are not tied to a controller action
 
 <Note>
@@ -154,12 +154,12 @@ This ensures your plugin's views can be located regardless of how the plugin is 
 
 ### 3. **Controller Structure**
 
-Plugin controllers follow standard Mountaineer controller conventions:
+Plugin controllers follow standard MountainVue controller conventions:
 
 ```python title="your_plugin/controllers/main_controller.py"
-from mountaineer.controller import ControllerBase
-from mountaineer.paths import ManagedViewPath
-from mountaineer.render import RenderBase
+from mountainvue.controller import ControllerBase
+from mountainvue.paths import ManagedViewPath
+from mountainvue.render import RenderBase
 from pydantic import BaseModel
 
 from your_plugin.views import get_core_view_path
@@ -192,7 +192,7 @@ Plugin views are standard Vue single-file components. Keep the reactive object r
 
 ```vue title="your_plugin/views/core/main/page.vue"
 <script setup lang="ts">
-import { useServer } from "./.mountaineer";
+import { useServer } from "./.mountainvue";
 
 const serverState = useServer();
 </script>
@@ -214,7 +214,7 @@ const serverState = useServer();
 Plugins should include a CLI build script for compilation:
 
 ```python title="your_plugin/cli.py"
-from mountaineer.cli import handle_build
+from mountainvue.cli import handle_build
 from your_plugin.plugin import plugin
 
 app = plugin.to_webserver()
@@ -236,7 +236,7 @@ Your `pyproject.toml` should include build artifacts:
 
 ```toml title="pyproject.toml"
 [tool.hatch.build]
-artifacts = ["your_plugin/views/.mountaineer"]
+artifacts = ["your_plugin/views/.mountainvue"]
 
 [build-system]
 requires = ["hatchling"]
@@ -255,7 +255,7 @@ cd my-awesome-plugin
 
 # Initialize with uv
 uv init
-uv add mountaineer
+uv add mountainvue
 ```
 
 ### 2. **Create Plugin Structure**
@@ -303,7 +303,7 @@ uv add git+https://github.com/user/my-awesome-plugin.git
 ### 2. **Register in Your App**
 
 ```python title="my_app/app.py"
-from mountaineer.app import AppController
+from mountainvue.app import AppController
 from my_awesome_plugin.plugin import plugin
 
 controller = AppController(config=AppConfig())
@@ -321,7 +321,7 @@ Use `controller.register(plugin)` instead of manually looping over `plugin.contr
 If your plugin includes CSS or other static assets, make sure to include them in your app's metadata:
 
 ```python title="my_app/app.py"
-from mountaineer.render import LinkAttribute, Metadata
+from mountainvue.render import LinkAttribute, Metadata
 
 controller = AppController(
     config=AppConfig(),
@@ -359,7 +359,7 @@ Include all necessary dependencies in your plugin's `pyproject.toml`:
 
 ```toml
 dependencies = [
-    "mountaineer>=0.1.0",
+    "mountainvue>=0.1.0",
     "pygments>=2.19.1",  # Plugin-specific dependencies
 ]
 ```
@@ -374,24 +374,24 @@ Include comprehensive README with:
 
 ### **Version Compatibility**
 
-Test your plugin against multiple Mountaineer versions and document compatibility:
+Test your plugin against multiple MountainVue versions and document compatibility:
 
 ```toml
 dependencies = [
-    "mountaineer>=0.1.0,<1.0.0",  # Specify version range
+    "mountainvue>=0.1.0,<1.0.0",  # Specify version range
 ]
 ```
 
 If your plugin depends on specific integration behavior, be explicit about that in your README as well. For example, note whether it works as a router-only plugin, whether it requires compiled view assets, and whether its controllers use relative `view_path` values or inferred `ManagedViewPath` roots.
 
-For plugins that ship views, use a release built for the Vue version of Mountaineer. An older plugin's compiled React views do not become Vue components when the host app upgrades.
+For plugins that ship views, use a release built for the Vue version of MountainVue. An older plugin's compiled React views do not become Vue components when the host app upgrades.
 
 ## Examples in the Wild
 
 - **[mountaineer-auth](/guides/plugins/auth)**: Login, signup, sessions, and password reset with pre-built views
 - **[mountaineer-billing](/guides/plugins/billing)**: Stripe subscriptions, metered usage, and webhook handling
 - **[mountaineer-cloud](/guides/plugins/cloud)**: File storage and email across AWS, Cloudflare, DigitalOcean, and Resend
-- **[mountaineer-exceptions](https://github.com/piercefreeman/mountaineer-exceptions)**: Beautiful exception handling and debugging
+- **[mountaineer-exceptions](https://github.com/piercefreeman/mountaineer-exceptions)**: Upstream Mountaineer exception plugin. MountainVue uses a built-in development traceback instead.
 
 ## Contributing a Plugin
 
@@ -402,10 +402,10 @@ If you've built a useful plugin, consider sharing it with the community:
 3. **Document** thoroughly with examples
 4. **Submit** to our community plugins list
 
-The Mountaineer ecosystem thrives when developers can easily share and reuse common functionality. Your plugin could save hundreds of hours for someone out there!
+The MountainVue ecosystem thrives when developers can easily share and reuse common functionality. Your plugin could save hundreds of hours for someone out there!
 
 ---
 
-The plugin system opens up endless possibilities for extending Mountaineer applications. Whether you're building internal tools, commercial add-ons, or open-source utilities, plugins provide a clean, reusable way to package and distribute Mountaineer functionality.
+The plugin system opens up endless possibilities for extending MountainVue applications. Whether you're building internal tools, commercial add-ons, or open-source utilities, plugins provide a clean, reusable way to package and distribute MountainVue functionality.
 
 Ready to build your first plugin? Start with a simple example and gradually add more sophisticated features as you become familiar with the conventions.

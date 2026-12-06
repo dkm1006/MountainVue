@@ -4,9 +4,9 @@ services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_USER: mountaineer
+      POSTGRES_USER: mountainvue
       POSTGRES_PASSWORD: mysecretpassword
-      POSTGRES_DB: mountaineer_test_db
+      POSTGRES_DB: mountainvue_test_db
     ports:
       - "5438:5432"
     volumes:

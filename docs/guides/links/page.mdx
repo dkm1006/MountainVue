@@ -2,7 +2,7 @@
 
 In a typical webapp, you'll have a lot of links. Most will be internal to your site: detail pages, settings, profiles, etc. Traditionally, developers format these links manually and hope they don't break over time as routes update.
 
-In Mountaineer, generating links is baked into the client side routes. For every controller you define, we'll generate a link interface that defines the parameters that controller accepts. This interface will update as your route declarations do, so you're guaranteed to always generate the latest links to successfully resolve that controller.
+In MountainVue, generating links is baked into the client side routes. For every controller you define, we'll generate a link interface that defines the parameters that controller accepts. This interface will update as your route declarations do, so you're guaranteed to always generate the latest links to successfully resolve that controller.
 
 Controllers set the parameters that they need to render their views by configuring the `render()` function with the required parameters:
 
@@ -14,7 +14,7 @@ class DetailController:
         ...
 ```
 
-Alongside generating the appropriate API and router files, Mountaineer will detect this render signature and produce a link generator.
+Alongside generating the appropriate API and router files, MountainVue will detect this render signature and produce a link generator.
 
 This particular generator will require a `detail_id` and support an optional `checking_out` boolean. The `detail_id` is required because it's a part of the controller url. `checking_out` on the other hand is optional, since it has a default keyword argument in the case that another value isn't provided.
 
@@ -22,7 +22,7 @@ In your Vue view, call the generated `useServer()` composable and use its `linkG
 
 ```vue title="views/app/home/page.vue"
 <script setup lang="ts">
-import { useServer } from "./.mountaineer";
+import { useServer } from "./.mountainvue";
 
 const serverState = useServer();
 </script>
@@ -45,7 +45,7 @@ There are two types of dynamic URL parameters:
 
 Both path variables and query variables are exposed as interface definitions within the link generator.
 
-Query parameters can also be arrays of simple values. Mountaineer will serialize these as repeated key-value pairs in the URL.
+Query parameters can also be arrays of simple values. MountainVue will serialize these as repeated key-value pairs in the URL.
 
 ```python
 class SearchController:
@@ -61,9 +61,9 @@ class SearchController:
 
 ```typescript
 const href = serverState.linkGenerator.searchController({
-  query: "mountaineer",
+  query: "mountainvue",
   tags: ["docs", "plugins"],
 });
 
-// /search?query=mountaineer&tags=docs&tags=plugins
+// /search?query=mountainvue&tags=docs&tags=plugins
 ```

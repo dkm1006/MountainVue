@@ -147,7 +147,7 @@ fn schema_type(schema: &Schema) -> String {
         Some(SchemaKind::Object) => {
             if let Some(value) = schema.additional_properties.as_deref() {
                 let key = schema
-                    .mountaineer_key
+                    .mountainvue_key
                     .as_deref()
                     .map(schema_type)
                     .unwrap_or_else(|| "string".into());
@@ -179,7 +179,7 @@ pub(super) fn collect_references<'a>(schema: &'a Schema, output: &mut HashSet<&'
     if let Some(child) = schema.additional_properties.as_deref() {
         collect_references(child, output);
     }
-    if let Some(child) = schema.mountaineer_key.as_deref() {
+    if let Some(child) = schema.mountainvue_key.as_deref() {
         collect_references(child, output);
     }
 }

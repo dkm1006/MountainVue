@@ -40,7 +40,7 @@ struct CommonArgs {
     #[arg(long, value_name = "TARGET")]
     webcontroller: Option<String>,
 
-    /// Mountaineer view root (default: <package>/views)
+    /// MountainVue view root (default: <package>/views)
     #[arg(long, value_name = "PATH")]
     view_root: Option<PathBuf>,
 

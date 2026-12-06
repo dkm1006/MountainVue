@@ -2,7 +2,7 @@ use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use std::fs::File;
 use std::io::Read;
 
-use mountaineer::strip_js_comments;
+use mountainvue::strip_js_comments;
 
 fn fresh_strip_js_comments(contents: String) -> String {
     let result = strip_js_comments(&contents, true);

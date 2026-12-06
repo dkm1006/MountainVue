@@ -1,8 +1,8 @@
 # Static Analysis
 
-A core design consideration in Mountaineer is allowing for full _static analysis_ of your webapps. This term just means that we can verify your code from its text alone without having to run it all. As your webapp grows in scope this becomes increasingly valuable, as it allows you to catch errors early before they become runtime issues. And the more complicated your logic becomes, the more switch conditions and edge cases you're necessarily going to have. Manually testing all that is... not going to be fun.
+A core design consideration in MountainVue is allowing for full _static analysis_ of your webapps. This term just means that we can verify your code from its text alone without having to run it all. As your webapp grows in scope this becomes increasingly valuable, as it allows you to catch errors early before they become runtime issues. And the more complicated your logic becomes, the more switch conditions and edge cases you're necessarily going to have. Manually testing all that is... not going to be fun.
 
-Since static analysis is a personal choice, we don't yet bundle a type checker within Mountaineer. This page covers some basic suggestions for adding it to your project.
+Since static analysis is a personal choice, we don't yet bundle a type checker within MountainVue. This page covers some basic suggestions for adding it to your project.
 
 <Note>
     Adding a type checker to your project might seem like overkill while the scope is still small. But we find that adding it to CI early helps prevent future headaches by taking small steps to correctly annotate your function signatures, resolve ambiguities, and catch bugs while you still have the context of implementation.
@@ -31,7 +31,7 @@ uv run ty check
 
 ## TypeScript and Vue
 
-Vite compiles TypeScript and Vue single-file components but does not type-check them. Use `vue-tsc` to check both TypeScript code and Vue templates, including bindings from the generated `.mountaineer` modules. Install it from your project's `views` directory:
+Vite compiles TypeScript and Vue single-file components but does not type-check them. Use `vue-tsc` to check both TypeScript code and Vue templates, including bindings from the generated `.mountainvue` modules. Install it from your project's `views` directory:
 
 ```bash
 npm install --save-dev typescript vue-tsc
@@ -67,7 +67,7 @@ The `tsconfig.json` specifies the level of strictness you want to enforce. These
 | noImplicitReturns            | Report error when not all code paths in function return a value.                                                                          |
 | noFallthroughCasesInSwitch   | Prevent fall-through cases in switch statements.                                                                                          |
 
-Generate the `.mountaineer` bindings first if they aren't present, for example by running `uv run mountaineer-watch` from the project root until the initial generation completes. Then add a script to your `views/package.json`:
+Generate the `.mountainvue` bindings first if they aren't present, for example by running `uv run mountainvue-watch` from the project root until the initial generation completes. Then add a script to your `views/package.json`:
 
 ```json title="views/package.json"
 {

@@ -1,12 +1,12 @@
 # Views & Layouts
 
-Your Vue 3 app lives in the `/views` folder of your Mountaineer project, alongside its `package.json` and `tsconfig.json`. Mountaineer uses Vite to compile the Vue components for both the server and the browser.
+Your Vue 3 app lives in the `/views` folder of your MountainVue project, alongside its `package.json` and `tsconfig.json`. MountainVue uses Vite to compile the Vue components for both the server and the browser.
 
 If you want the architectural rationale for this Python + Vue split, see [Philosophy & Tradeoffs](../philosophy).
 
 Use a Vue single-file component (SFC) named `page.vue` for each page. Use `<script setup lang="ts">` for its TypeScript logic and `<template>` for its markup. Let your Python controller's `render()` supply the initial page data so the browser doesn't need to fetch it on load.
 
-Mountaineer server-renders the initial HTML, and Vue hydrates it in the browser. Use `onMounted()` for code that should run only after the component mounts in the browser:
+MountainVue server-renders the initial HTML, and Vue hydrates it in the browser. Use `onMounted()` for code that should run only after the component mounts in the browser:
 
 ```vue title="/views/app/home/page.vue"
 <script setup lang="ts">
@@ -32,10 +32,10 @@ A controller backs a view in a 1:1 relationship. It provides the backend plumbin
 ```python title="/controllers/home.py"
 
 from fastapi import Depends
-from mountaineer import ControllerBase, RenderBase
+from mountainvue import ControllerBase, RenderBase
 
 from iceaxe import select, DBConnection
-from iceaxe.mountaineer import DatabaseDependencies
+from iceaxe.mountainvue import DatabaseDependencies
 
 from myapp.models import TodoItem
 
@@ -145,7 +145,7 @@ views/
     └── layout.vue
 ```
 
-When Mountaineer renders `app/dashboard/home/page.vue`, `app/layout.vue` wraps `app/dashboard/layout.vue`, which wraps the page. Mountaineer finds layout files automatically during the build. A layout that only supplies markup or styling doesn't need a Python controller.
+When MountainVue renders `app/dashboard/home/page.vue`, `app/layout.vue` wraps `app/dashboard/layout.vue`, which wraps the page. MountainVue finds layout files automatically during the build. A layout that only supplies markup or styling doesn't need a Python controller.
 
 For more advanced layout organization, including isolating layouts to specific sections of your application using the `(root)` folder pattern, see the [Layout Organization](./layout-organization) guide.
 
@@ -156,8 +156,8 @@ If you need more server side power and want to define them in Python, you can ad
 Layouts support most of the same controller logic that regular pages do. They can specify their own actions, both sideeffects and passthroughs, which will re-render the layout as required.
 
 ```python title="/controllers/root_layout.py"
-from mountaineer import LayoutControllerBase, RenderBase
-from mountaineer.actions import sideeffect
+from mountainvue import LayoutControllerBase, RenderBase
+from mountainvue.actions import sideeffect
 
 class RootLayoutRender(RenderBase):
     layout_value: int
@@ -183,7 +183,7 @@ The generated `useServer()` composable exposes render fields, actions, and the l
 
 ```vue title="/views/app/layout.vue"
 <script setup lang="ts">
-import { useServer } from "./.mountaineer";
+import { useServer } from "./.mountainvue";
 
 const serverState = useServer();
 </script>
@@ -210,7 +210,7 @@ app_controller = AppController(...)
 app_controller.register(RootLayoutController())
 ```
 
-In general you can implement layout controllers just like you do for pages. But since they're shared across multiple child controllers, make sure the keyword arguments you use in your `render` signature don't have any conflicts. Mountaineer will merge these signatures at runtime and check for duplicate keyword names across the layout's child pages. Arguments are allowed to share the same name _and_ type, in which case they will be resolved to the same value. Arguments with conflicting types will raise a `TypeError`.
+In general you can implement layout controllers just like you do for pages. But since they're shared across multiple child controllers, make sure the keyword arguments you use in your `render` signature don't have any conflicts. MountainVue will merge these signatures at runtime and check for duplicate keyword names across the layout's child pages. Arguments are allowed to share the same name _and_ type, in which case they will be resolved to the same value. Arguments with conflicting types will raise a `TypeError`.
 
 It's also worth noting that layout controllers will resolve their dependencies in the same scope as the page controllers. So if you need database access within your layout, you'll receive the same underlying transaction as the page controller. This makes dependency injection a powerful way to save on resources, but be careful to not treat them as isolated objects.
 
@@ -269,6 +269,6 @@ import Widget from "browser-only-widget";
 </template>
 ```
 
-The server bundle does not execute the marked SFC or its browser-only imports. During SSR and initial hydration, Mountaineer renders only the boundary's default slot, if one is provided. After mount, the real component takes over and receives the boundary's attributes and slots.
+The server bundle does not execute the marked SFC or its browser-only imports. During SSR and initial hydration, MountainVue renders only the boundary's default slot, if one is provided. After mount, the real component takes over and receives the boundary's attributes and slots.
 
 Keep the boundary small: wrap the browser-only library in a local SFC, then import that wrapper from your page or layout. For browser-only work that doesn't require an SSR-incompatible import, use `onMounted()` instead.

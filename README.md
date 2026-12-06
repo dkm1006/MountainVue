@@ -1,18 +1,20 @@
-# Mountaineer
+# MountainVue
 
-![Mountaineer Logo](https://raw.githubusercontent.com/piercefreeman/mountaineer/main/media/header.png)
+![MountainVue logo](media/mountainvue.svg)
 
-![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fpiercefreeman%2Fmountaineer%2Frefs%2Fheads%2Fmain%2Fpyproject.toml)
-[![Test status](https://github.com/piercefreeman/mountaineer/actions/workflows/test.yml/badge.svg)](https://github.com/piercefreeman/mountaineer/actions)
+![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fdkm1006%2FMountainVue%2Frefs%2Fheads%2Fmain%2Fpyproject.toml)
+[![Test status](https://github.com/dkm1006/MountainVue/actions/workflows/test.yml/badge.svg)](https://github.com/dkm1006/MountainVue/actions)
 
 
 <p align="center"><i>Move fast. Climb mountains. Don't break things.</i></p>
 
-Mountaineer 🏔️ is a framework for building web apps with Python and Vue 3. Python controllers provide typed data and actions to Vue single-file components. Vite builds the frontend for server-side rendering and browser hydration.
+MountainVue 🏔️ is a framework for building web apps with Python and Vue 3. Python controllers provide typed data and actions to Vue single-file components. Vite builds the frontend for server-side rendering and browser hydration.
+
+MountainVue is a Vue 3 fork of [Mountaineer](https://github.com/piercefreeman/mountaineer), originally created by Pierce Freeman. It builds on Mountaineer's Python controller and typed client architecture. The original MIT copyright notice is preserved in [LICENSE](LICENSE).
 
 ## Main Features
 
-Each framework has its own unique features and tradeoffs. Mountaineer focuses on developer productivity above all else, with production speed a close second.
+Each framework has its own unique features and tradeoffs. MountainVue focuses on developer productivity above all else, with production speed a close second.
 
 - 📝 Typehints up and down the stack: frontend, backend, and database
 - 🎙️ Trivially easy client<->server communication, data binding, and function calling
@@ -27,10 +29,10 @@ Each framework has its own unique features and tradeoffs. Mountaineer focuses on
 To get started as quickly as possible, we bundle a project generator that sets up a simple project after a quick Q&A. Make sure you have pipx [installed](https://pipx.pypa.io/stable/installation/).
 
 ```bash
-$ pipx run create-mountaineer-app
+$ pipx run create-mountainvue-app
 ```
 
-Mountaineer projects all follow a similar structure. After running this CLI you should see a new folder called `my_webapp`, with folders like the following:
+MountainVue projects all follow a similar structure. After running this CLI you should see a new folder called `my_webapp`, with folders like the following:
 
 ```
 my_webapp
@@ -54,13 +56,15 @@ Every service file is nested under the `my_webapp` root package. The `views` fol
 
 In `<script setup lang="ts">`, call the generated `useServer()` composable and read fields on the returned reactive object (for example, `serverState.todos`). Don't destructure render fields: reading them through the object lets Vue track updates from server actions.
 
-### Migrating Existing Views
+### Migrating from Mountaineer
 
-Replace React components with Vue 3 single-file components, set controller `view_path` values to the new `.vue` files, and replace layout `children` with `<slot />`. Replace `react` and `react-dom` with `vue` in `views/package.json`, reinstall frontend dependencies, and rebuild. Python controllers, actions, and render models do not need to be rewritten.
+Switch your project dependency and Python imports from `mountaineer` to `mountainvue`. Use the `mountainvue-dev`, `mountainvue-watch`, and `mountainvue-prod` commands, and rename `MOUNTAINEER_*` environment variables to `MOUNTAINVUE_*`. Regenerate the typed client instead of editing generated files by hand.
+
+Replace React components with Vue 3 single-file components, set controller `view_path` values to the new `.vue` files, and replace layout `children` with `<slot />`. Replace `react` and `react-dom` with `vue` in `views/package.json`, reinstall frontend dependencies, and rebuild. Apart from import changes, Python controllers, actions, and render models do not need to be rewritten.
 
 ### Development
 
-If you're starting a new application from scratch, you'll typically want to create your new database tables. Make sure you have postgres running. We bundle a docker compose file for convenience with `create-mountaineer-app`.
+If you're starting a new application from scratch, you'll typically want to create your new database tables. Make sure you have postgres running. We bundle a docker compose file for convenience with `create-mountainvue-app`.
 
 ```bash
 docker compose up -d
@@ -69,14 +73,14 @@ uv run createdb
 
 Of course you can also use an existing database instance, simply configure it in the `.env` file in the project root.
 
-Mountaineer relies on watching your project for changes and doing progressive compilation. We provide a few CLI commands to help with this.
+MountainVue relies on watching your project for changes and doing progressive compilation. We provide a few CLI commands to help with this.
 
 While doing development work, you'll usually want to preview the frontend and automatically build dependent files. You can do this with:
 
 ```bash
-$ uv run mountaineer-dev
+$ uv run mountainvue-dev
 
-Found 4 Python libraries for warm reload: click, fastapi, mountaineer, pydantic
+Found 4 Python libraries for warm reload: click, fastapi, mountainvue, pydantic
 Started Python backend in 2.05s
 Local http://127.0.0.1:5006
 ```
@@ -86,15 +90,16 @@ Navigate to http://127.0.0.1:5006 to see your new webapp running.
 Or, if you just want to watch the source tree for changes without hosting the server. Watching will allow your frontend to pick up API definitions from your backend controllers:
 
 ```bash
-$ uv run mountaineer-watch
+$ uv run mountainvue-watch
 ```
 
-Both native commands are installed with Mountaineer and discover the project
+Both native commands are installed with MountainVue and discover the project
 automatically.
 
 ### Documentation
 
-- [Mountaineer Tutorial](docs/guides/quickstart/page.mdx)
+- [MountainVue Tutorial](docs/guides/quickstart/page.mdx)
+- [Project Generator](docs/guides/create-app/page.mdx)
 - [Philosophy & Tradeoffs](docs/guides/philosophy/page.mdx)
 - [Concepts](docs/guides/views/page.mdx)
 - [API](docs/api/actions/page.mdx)

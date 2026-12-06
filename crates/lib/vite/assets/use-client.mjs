@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const WRAPPER_PREFIX = "\0mountaineer-client-wrapper:";
+const WRAPPER_PREFIX = "\0mountainvue-client-wrapper:";
 // The actual module keeps its real filesystem path with a query marker instead
 // of a \0-prefixed virtual id: rollup's createFilter unconditionally rejects
 // \0 ids, so Vite's TS transform and Vue's SFC compiler need a filesystem id.
-const ACTUAL_QUERY = "mountaineer-client-actual";
+const ACTUAL_QUERY = "mountainvue-client-actual";
 const EXPORT_DEFAULT = /^\s*export\s+default\b/m;
 const EXPORT_ALL = /^\s*export\s+\*\s+from\b/m;
 const NAMED_EXPORTS = [
@@ -24,12 +24,12 @@ export function developmentBoundaryUrl(base, id) {
   }
 }
 
-export function mountaineerUseClient(target, parseSfc) {
+export function mountainvueUseClient(target, parseSfc) {
   const boundaryCache = new Map();
   const exportCache = new Map();
 
   return {
-    name: "mountaineer:use-client",
+    name: "mountainvue:use-client",
     enforce: "pre",
     watchChange(id) {
       const filename = cleanId(id);

@@ -5,16 +5,16 @@ import path from "node:path";
 import {
   developmentClientSource,
   entrypointInputs,
-  mountaineerEntrypoints,
-} from "./mountaineer-entrypoints.mjs";
+  mountainvueEntrypoints,
+} from "./mountainvue-entrypoints.mjs";
 import {
   developmentBoundaryUrl,
-  mountaineerUseClient,
-} from "./mountaineer-use-client.mjs";
+  mountainvueUseClient,
+} from "./mountainvue-use-client.mjs";
 
-const require = createRequire(mountaineer.toolchain_package_json);
+const require = createRequire(mountainvue.toolchain_package_json);
 const projectRequire = createRequire(
-  path.join(mountaineer.frontend_root, "package.json"),
+  path.join(mountainvue.frontend_root, "package.json"),
 );
 const resolveVue = (source) => {
   try {
@@ -33,13 +33,13 @@ const compiler = require(resolveVue("vue/compiler-sfc"));
 const vueRequire = createRequire(resolveVue("vue/package.json"));
 
 const development =
-  mountaineer.mode === "development" ? mountaineer : undefined;
+  mountainvue.mode === "development" ? mountainvue : undefined;
 const developmentBase = development?.base;
 const clientBuild =
-  mountaineer.mode === "build_client" ? mountaineer : undefined;
-const ssrBuild = mountaineer.mode === "build_ssr" ? mountaineer : undefined;
+  mountainvue.mode === "build_client" ? mountainvue : undefined;
+const ssrBuild = mountainvue.mode === "build_ssr" ? mountainvue : undefined;
 const styleBuild =
-  mountaineer.mode === "build_styles" ? mountaineer : undefined;
+  mountainvue.mode === "build_styles" ? mountainvue : undefined;
 const backendSignal = development
   ? path.resolve(development.backend_signal)
   : undefined;
@@ -53,7 +53,7 @@ const styleEntries = Object.fromEntries(
 );
 
 export default defineConfig({
-  root: mountaineer.frontend_root,
+  root: mountainvue.frontend_root,
   appType: "custom",
   base: developmentBase ?? "./",
   clearScreen: false,
@@ -87,20 +87,20 @@ export default defineConfig({
         }
       : undefined,
   plugins: [
-    mountaineerEntrypoints(entrypoints, ssrBuild ? "ssr" : "client"),
-    mountaineerUseClient(ssrBuild ? "ssr" : "client", compiler.parse),
+    mountainvueEntrypoints(entrypoints, ssrBuild ? "ssr" : "client"),
+    mountainvueUseClient(ssrBuild ? "ssr" : "client", compiler.parse),
     vue({ compiler }),
     ...(development
       ? [
           {
-            name: "mountaineer:development",
+            name: "mountainvue:development",
             configureServer(server) {
               server.middlewares.use(
-                `${developmentBase}@mountaineer/client`,
+                `${developmentBase}@mountainvue/client`,
                 async (request, response, next) => {
                   const params = new URL(
                     request.url ?? "",
-                    "http://mountaineer",
+                    "http://mountainvue",
                   ).searchParams;
                   const viewPaths = params.getAll("view").map(normalizePath);
                   const fsPath = (file) =>
@@ -109,7 +109,7 @@ export default defineConfig({
                     `${developmentBase.slice(0, -1)}${fsPath(file)}`;
                   if (viewPaths.length === 0) {
                     response.statusCode = 400;
-                    response.end("Missing Mountaineer view");
+                    response.end("Missing MountainVue view");
                     return;
                   }
 
@@ -159,7 +159,7 @@ export default defineConfig({
         port: development.port,
         strictPort: true,
         watch: {
-          ignored: ["**/.mountaineer/**", "**/.mountaineer-vite/**"],
+          ignored: ["**/.mountainvue/**", "**/.mountainvue-vite/**"],
         },
       }
     : undefined,

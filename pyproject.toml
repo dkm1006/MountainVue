@@ -1,7 +1,7 @@
 [project]
-name = "mountaineer"
+name = "mountainvue"
 version = "0.1.0"
-description = "Mountaineer is a batteries-included webapp framework for Python."
+description = "A batteries-included web framework for Python and Vue 3, forked from Mountaineer."
 readme = "README.md"
 authors = [
     { name = "Pierce Freeman", email = "pierce@freeman.vc" }
@@ -19,22 +19,25 @@ dependencies = [
     # include them by default since we don't want to force regular dev builds to install an extras
     # for basic CLI functionality.
     "rich>=13.7.1,<14.0.0",
-    "mountaineer-exceptions>=0.1.1",
     "mountaineer-di>=0.3.0,<1.0.0",
 ]
 exclude = [
     "fixtures",
     "ci_webapp",
-    "create_mountaineer_app",
+    "create_mountainvue_app",
     "media",
     "docs_website",
     "benchmarking",
 ]
 
+[project.urls]
+Repository = "https://github.com/dkm1006/MountainVue"
+Upstream = "https://github.com/piercefreeman/mountaineer"
+
 [project.scripts]
-mountaineer-dev = "mountaineer.cli:run_dev"
-mountaineer-prod = "mountaineer.cli:run_prod"
-mountaineer-watch = "mountaineer.cli:run_watch"
+mountainvue-dev = "mountainvue.cli:run_dev"
+mountainvue-prod = "mountainvue.cli:run_prod"
+mountainvue-watch = "mountainvue.cli:run_watch"
 
 [build-system]
 requires = ["maturin>=1.0,<2.0"]
@@ -44,8 +47,8 @@ build-backend = "maturin"
 # NOTE: https://github.com/PyO3/maturin/issues/2314
 cache-keys = [
     { file = "pyproject.toml" },
-    { file = "mountaineer/**/*.py" },
-    { file = "mountaineer/static/**/*" },
+    { file = "mountainvue/**/*.py" },
+    { file = "mountainvue/static/**/*" },
     { file = "src/**/*.rs" },
     { file = "crates/**/*" },
     { file = "Cargo.toml" },
@@ -55,12 +58,12 @@ cache-keys = [
 
 [tool.maturin]
 exclude = ["**/__tests__/**"]
-#module-name = "mountaineer._core"
-#python-packages = ["mountaineer"]
+#module-name = "mountainvue._core"
+#python-packages = ["mountainvue"]
 #python-source = "src"
 
 [tool.ty.src]
-include = ["mountaineer"]
+include = ["mountainvue"]
 
 [tool.ty.rules]
 "deprecated" = "ignore"
@@ -75,7 +78,7 @@ select = ["E4", "E7", "E9", "F", "I001", "T201"]
 combine-as-imports = true
 
 [tool.determystic]
-paths_include = ["mountaineer"]
+paths_include = ["mountainvue"]
 
 [tool.pytest.ini_options]
 markers = ["integration_tests: run longer-running integration tests"]

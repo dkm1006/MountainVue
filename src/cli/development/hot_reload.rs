@@ -3,13 +3,13 @@ use crate::cli::{
     output::{detail, emphasis, status, status_with_details, Tone},
     Result,
 };
-use mountaineer_hot_reload_discover::{discover, Config as DiscoverConfig};
+use mountainvue_hot_reload_discover::{discover, Config as DiscoverConfig};
 #[cfg(unix)]
-use mountaineer_hot_reload_fork::{
+use mountainvue_hot_reload_fork::{
     Config as ForkConfig, ExcludedImport, Spawned as SpawnedFork, Strategy as ForkStrategy,
 };
 #[cfg(windows)]
-use mountaineer_hot_reload_pool::{Config as PoolConfig, Pool};
+use mountainvue_hot_reload_pool::{Config as PoolConfig, Pool};
 use std::{collections::BTreeSet, path::PathBuf, process::ExitStatus};
 
 #[cfg(unix)]
@@ -18,9 +18,9 @@ type Strategy = ForkStrategy;
 type Strategy = Pool;
 
 #[cfg(unix)]
-pub(super) type ActiveWorker = mountaineer_hot_reload_fork::Worker;
+pub(super) type ActiveWorker = mountainvue_hot_reload_fork::Worker;
 #[cfg(windows)]
-pub(super) type ActiveWorker = mountaineer_hot_reload_pool::Worker;
+pub(super) type ActiveWorker = mountainvue_hot_reload_pool::Worker;
 
 pub(super) struct PythonHotReload {
     pub(super) imports: BTreeSet<String>,

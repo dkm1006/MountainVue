@@ -162,19 +162,16 @@ target
 node_modules
 .watchdog.lock
 
-# Testing create-mountaineer-app
+# Testing create-mountainvue-app
 test-project
-
-# Include create-mountaineer-app env files, since these are part of the template
-!*/create_mountaineer_app/templates/project/.env
 
 # We don't commit our automatically managed files - you can in your project, but these
 # change so much we'd like to avoid them in code reviews.
-.mountaineer
+.mountainvue
 
 # Ignore template files that might be used locally for testing
 # but shouldn't be added to the downstream templates
-**/create_mountaineer_app/templates/uv.lock
+**/create_mountainvue_app/templates/uv.lock
 
 .DS_Store
 
@@ -182,8 +179,8 @@ website/site
 
 autospec
 
-mountaineer-*.data/
+mountainvue-*.data/
 
 # Generated fixture artifacts from running the ci_webapp test app
-mountaineer/__tests__/fixtures/ci_webapp/ci_webapp/views/**/_server/
-mountaineer/__tests__/fixtures/ci_webapp/ci_webapp/views/_static/
+mountainvue/__tests__/fixtures/ci_webapp/ci_webapp/views/**/_server/
+mountainvue/__tests__/fixtures/ci_webapp/ci_webapp/views/_static/

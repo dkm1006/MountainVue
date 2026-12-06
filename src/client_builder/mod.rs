@@ -6,7 +6,7 @@ use std::error::Error;
 
 pub type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
-/// Validate and generate all managed client files from a Mountaineer envelope.
+/// Validate and generate all managed client files from a MountainVue envelope.
 pub fn build(payload: &str) -> Result<()> {
     let envelope = manifest::Envelope::parse(payload)?;
     typescript::render(&envelope)?.commit()
@@ -52,7 +52,7 @@ mod tests {
         fs::write(global_root.join("api.ts"), "existing").unwrap();
         let payload = json!({
             "schema_version": 1,
-            "mountaineer_version": "test",
+            "mountainvue_version": "test",
             "global_root": global_root,
             "components": [{
                 "kind": "unknown",
@@ -76,10 +76,10 @@ mod tests {
     #[test]
     fn identical_build_does_not_rewrite_generated_files() {
         let directory = tempfile::tempdir().unwrap();
-        let global_root = directory.path().join(".mountaineer");
+        let global_root = directory.path().join(".mountainvue");
         let payload = json!({
             "schema_version": 1,
-            "mountaineer_version": "test",
+            "mountainvue_version": "test",
             "global_root": global_root,
             "components": [],
             "controllers": [],
@@ -109,7 +109,7 @@ mod tests {
         invalid_view["components"] = json!(["Missing"]);
         let payload = json!({
             "schema_version": 1,
-            "mountaineer_version": "test",
+            "mountainvue_version": "test",
             "global_root": global_root,
             "components": [],
             "controllers": [controller("Home")],
@@ -132,7 +132,7 @@ mod tests {
         fs::write(global_root.join("api.ts"), "existing").unwrap();
         let payload = json!({
             "schema_version": 1,
-            "mountaineer_version": "test",
+            "mountainvue_version": "test",
             "global_root": global_root,
             "components": [{
                 "kind": "model",
@@ -162,7 +162,7 @@ mod tests {
         fs::write(global_root.join("api.ts"), "existing").unwrap();
         let payload = json!({
             "schema_version": 1,
-            "mountaineer_version": "test",
+            "mountainvue_version": "test",
             "global_root": global_root,
             "components": [],
             "controllers": [controller("First"), controller("Second")],
@@ -206,7 +206,7 @@ mod tests {
         }]);
         let payload = json!({
             "schema_version": 1,
-            "mountaineer_version": "test",
+            "mountainvue_version": "test",
             "global_root": global_root,
             "components": [{
                 "kind": "model",
